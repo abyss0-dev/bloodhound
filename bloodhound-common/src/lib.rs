@@ -1,6 +1,7 @@
 #![no_std]
 
 pub mod exit_claim;
+pub mod fs_context;
 pub mod syscall_collection;
 
 // ── Constants ────────────────────────────────────────────────────────────────

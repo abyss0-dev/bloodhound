@@ -1,10 +1,12 @@
 # Filesystem-context capture: prerequisite probe
 
-This is implementation progress, not an extension of the output contract. The
-canonical specification amendment is still required before hook integration,
-readiness advertisement, event layouts, or release. No new facts are emitted by
-this change. In particular, `context.fs_anchor` is not advertised merely because
-some BTF members resolve.
+This records staged implementation progress, not a deployed support claim.
+The initial prerequisite commit predates the canonical contract; subsequent
+internal capture work follows abyss0
+`bbe462eef1e3caa87e8fcac7992101dd088b810d`. Production hook integration and
+readiness advertisement remain separate from the internal probe below.
+In particular, `context.fs_anchor` is not advertised merely because some BTF
+members resolve.
 
 ## Inputs and prior evidence
 
@@ -121,6 +123,77 @@ captures; inode values depend on the fixture instance.
 These constraints are reported before publishing a wire contract rather than
 resolved by guessing identity or strengthening the meaning of entry-time
 observations.
+
+## Disposable guest feasibility (subsequent internal capture)
+
+The shared `bloodhound-common/src/fs_context.rs` reader is instantiated by a
+separate guest-only BPF fixture (`bloodhound-ebpf/src/bin/fs-context-probe.rs`).
+The production daemon does not load this fixture. The userspace example
+`bloodhound/examples/fs_context_kernel.rs` refuses to run unless explicitly
+marked as disposable and the DMI vendor is QEMU or Bochs. Kernel filtering limits
+the fixture to its own configured thread, audit principal, and direct getpid
+calls. Its map output is not BehaviorEvent or a replacement for golden captures.
+
+A disposable QEMU/KVM guest was booted from a copied, snapshot-protected cached
+artifact documented in abyss0 `85b4415`,
+`docs/archive/2026-09-21-filesystem-story-next-steps.md:77–85`. The original
+cache was not changed. The kernel image SHA-256 is
+`9b7af34a5f065e1c8c80ea96fa13e9da492aa752ba7a105a2c86b0e46a3909aa`.
+The actual guest reports **6.8.0-49-generic**; this matches this repository's
+`e2e/Dockerfile:31–34` and `e2e/Makefile:3`. It is not 6.8.0-139.
+The current story fetch inputs at abyss0 `85b4415`,
+`pocs/story/ksu-f1/vm/fetch-image.sh:8–9`, use a moving Ubuntu release URL and
+checksums, not a pinned kernel release. Historical 6.8.0-139 observations cannot
+establish the current story image's kernel. A story-image input and digest remain
+necessary to make a claim about that deployment.
+
+The example was built statically for x86_64 musl using the project's pinned
+Rust toolchain and `rust-lld` (no host packages or configuration changes).
+Live guest BPF loading and verification succeeded. A 1,000-call run for each
+case checked every captured cwd, root and dirfd against independently held fd
+metadata and statx mount IDs, with exactly 1,000 observed invocations per run:
+
+| Case | Result | Measured in-hook median / p99 |
+| --- | --- | --- |
+| Unique mount IDs | All identity comparisons passed | 234 / 681 ns |
+| Legacy mount IDs | All identity comparisons passed | 380 / 922 ns |
+| Unsupported initialization | All anchors unsupported with no numbers | 44 / 56 ns |
+| Invalid dirfd | Cwd/root complete; dirfd unavailable | 149 / 198 ns |
+| Shared-fs chdir contention | 306 changed pairs discarded; other cwd identities matched one of two fixture directories | 604 / 916 ns |
+
+The first fixture compiled to 8,176 translated bytes and 4,339 verified
+instructions. These are measurements of a narrow fixture, not production syscall
+program size or UX overhead. It uses maps, not a ring, so its exact invocation
+count says nothing about production ring drops. The elapsed interval includes
+acquisition and snapshot-map publication, but excludes principal filtering and
+consumer work. The complete reader performs 17 bounded kernel reads for cwd/root
+and 17 for a dirfd with endpoint recheck. A deterministic unit test fixes that
+budget. Distinct unique and legacy IDs were both compared to real guest statx.
+
+The shared-fs check discards both cwd and root if the sequence is odd or changes.
+It never keeps a partial identity after detected change. The fd endpoint check
+can detect replacement but is explicitly not a reference pin or ABA exclusion.
+The native C oracle also exercises non-at access/readlink and native faccessat,
+preserving access mode independently from flags, following the contract review.
+
+Reproduction (load the resulting binary only inside the disposable guest):
+
+```sh
+CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER=rust-lld mise exec -- \
+  cargo build -p bloodhound --example fs_context_kernel --release --locked \
+  --target x86_64-unknown-linux-musl
+BLOODHOUND_DISPOSABLE_GUEST=1 ./fs_context_kernel
+BLOODHOUND_DISPOSABLE_GUEST=1 ./fs_context_kernel --legacy
+BLOODHOUND_DISPOSABLE_GUEST=1 ./fs_context_kernel --unsupported
+BLOODHOUND_DISPOSABLE_GUEST=1 ./fs_context_kernel --bad-fd
+BLOODHOUND_DISPOSABLE_GUEST=1 ./fs_context_kernel --race
+BLOODHOUND_DISPOSABLE_GUEST=1 ./fs_context_kernel --read-error
+```
+
+## Initial prerequisite commit's verification boundary
+
+The following section describes the earlier prerequisite commit, before the
+subsequent disposable guest probe above.
 
 ## Remaining verification and cost limits
 

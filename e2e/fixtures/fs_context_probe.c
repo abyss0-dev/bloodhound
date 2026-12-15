@@ -73,12 +73,35 @@ int main(int argc, char **argv) {
     failed |= observe_stat(fd, argv[3], AT_SYMLINK_NOFOLLOW);
 
     int rc = syscall(SYS_faccessat2, fd, argv[2], F_OK, 0);
-    printf("{\"syscall\":\"faccessat2\",\"return_code\":%d,\"errno\":%d}\n",
+    printf("{\"syscall\":\"faccessat2\",\"mode\":0,\"flags\":0,\"return_code\":%d,\"errno\":%d}\n",
            rc, rc < 0 ? errno : 0);
     failed |= rc != 0;
     char link[4096];
     long length = syscall(SYS_readlinkat, fd, argv[3], link, sizeof(link));
     printf("{\"syscall\":\"readlinkat\",\"return_code\":%ld,\"errno\":%d}\n",
+           length, length < 0 ? errno : 0);
+    failed |= length <= 0;
+    rc = syscall(SYS_faccessat, fd, argv[2], R_OK);
+    printf("{\"syscall\":\"faccessat\",\"mode\":%d,\"return_code\":%d,\"errno\":%d}\n",
+           R_OK, rc, rc < 0 ? errno : 0);
+    failed |= rc != 0;
+    char operand[4096];
+    int size = snprintf(operand, sizeof(operand), "%s/%s", argv[1], argv[2]);
+    if (size < 0 || (size_t)size >= sizeof(operand)) {
+        close(fd);
+        return 2;
+    }
+    rc = syscall(SYS_access, operand, R_OK);
+    printf("{\"syscall\":\"access\",\"mode\":%d,\"return_code\":%d,\"errno\":%d}\n",
+           R_OK, rc, rc < 0 ? errno : 0);
+    failed |= rc != 0;
+    size = snprintf(operand, sizeof(operand), "%s/%s", argv[1], argv[3]);
+    if (size < 0 || (size_t)size >= sizeof(operand)) {
+        close(fd);
+        return 2;
+    }
+    length = syscall(SYS_readlink, operand, link, sizeof(link));
+    printf("{\"syscall\":\"readlink\",\"return_code\":%ld,\"errno\":%d}\n",
            length, length < 0 ? errno : 0);
     failed |= length <= 0;
     close(fd);
