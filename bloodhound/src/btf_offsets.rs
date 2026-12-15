@@ -21,7 +21,7 @@
 //! are missing is reported as unsupported while the others stay complete.
 
 use anyhow::{bail, Context, Result};
-use bloodhound_common::{NS_FIELDS, NS_OFFSETS_LEN, NS_SLOT_FIELDS, NS_UPID_SIZE_INDEX};
+use bloodhound_common::{FS_FIELDS, NS_FIELDS, NS_OFFSETS_LEN, NS_SLOT_FIELDS, NS_UPID_SIZE_INDEX};
 use log::{info, warn};
 
 /// Path to the running kernel's BTF, exposed by the kernel when built
@@ -32,6 +32,9 @@ const SYS_BTF: &str = "/sys/kernel/btf/vmlinux";
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TaskStructOffsets {
     pub fd_ident: Option<[u32; 8]>,
+    /// Internal prerequisites only. This does not advertise a collector; dirfd
+    /// capture additionally requires `fd_ident` and hook integration.
+    pub filesystem: Option<FilesystemOffsets>,
     pub tty: Option<[u32; 3]>,
     pub namespaces: NamespaceOffsets,
     /// `task_struct::loginuid` (a `kuid_t`; its first member is the `u32`
@@ -49,6 +52,15 @@ pub struct TaskStructOffsets {
     pub comm: u32,
     pub signal_live: u32,
     pub signal_group_exit_code: u32,
+}
+
+/// Internal filesystem pointer-chain offsets, resolved without guessed layouts.
+/// Unique and legacy mount IDs are separate: their widths and reuse semantics
+/// differ, even on kernels providing both.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FilesystemOffsets {
+    pub offsets: [u32; FS_FIELDS.len()],
+    pub unique_mount_id: Option<u32>,
 }
 
 /// Offsets for `NS_FIELDS` (unresolved members are 0) followed by
@@ -203,6 +215,8 @@ pub fn parse_task_offsets(buf: &[u8]) -> Result<TaskStructOffsets> {
     let mut task_offsets = None;
     let mut identity_offsets = [None; 3];
     let mut fd_offsets = [None; 5];
+    let mut fs_offsets = [None; FS_FIELDS.len()];
+    let mut unique_mount_id = None;
     let mut tty_offsets = [None; 3];
     let mut ns_offsets = [None; NS_FIELDS.len()];
     let mut upid_size = None;
@@ -231,6 +245,18 @@ pub fn parse_task_offsets(buf: &[u8]) -> Result<TaskStructOffsets> {
                         ).ok();
                     }
                 }
+            }
+            for (i, &(owner, field, width)) in FS_FIELDS.iter().enumerate() {
+                if struct_name == owner {
+                    fs_offsets[i] = read_fs_member(
+                        &r, str_base, members_pos, vlen, struct_size, field, width,
+                    ).ok();
+                }
+            }
+            if struct_name == "mount" {
+                unique_mount_id = read_fs_member(
+                    &r, str_base, members_pos, vlen, struct_size, "mnt_id_unique", 8,
+                ).ok();
             }
             for (i, (owner, field)) in NS_FIELDS.iter().enumerate() {
                 if struct_name == *owner {
@@ -278,6 +304,10 @@ pub fn parse_task_offsets(buf: &[u8]) -> Result<TaskStructOffsets> {
         signal_offsets.context("required signal_struct members not found in BTF")?;
     offsets.fd_ident = fd_offsets.iter().chain(&identity_offsets).copied()
         .collect::<Option<Vec<_>>>().and_then(|v| v.try_into().ok());
+    offsets.filesystem = fs_offsets.iter().copied()
+        .collect::<Option<Vec<_>>>()
+        .and_then(|v| v.try_into().ok())
+        .map(|offsets| FilesystemOffsets { offsets, unique_mount_id });
     offsets.tty = tty_offsets.iter().copied()
         .collect::<Option<Vec<_>>>().and_then(|v| v.try_into().ok());
     offsets.namespaces = NamespaceOffsets::from_resolved(&ns_offsets, upid_size);
@@ -337,6 +367,7 @@ fn read_task_members(
 
     let off = TaskStructOffsets {
         fd_ident: None,
+        filesystem: None,
         tty: None,
         namespaces: NamespaceOffsets::from_resolved(&[None; NS_FIELDS.len()], None),
         loginuid: loginuid.context("task_struct::loginuid not found in BTF")?,
@@ -409,6 +440,34 @@ fn read_named_member(
         }
     }
     bail!("member {wanted} not found")
+}
+
+/// A direct member used for a filesystem read must be byte aligned, not a
+/// bitfield, and leave room for the entire helper read within its owner.
+fn read_fs_member(
+    r: &Reader,
+    str_base: usize,
+    members_pos: usize,
+    vlen: usize,
+    struct_size: u32,
+    wanted: &str,
+    width: u32,
+) -> Result<u32> {
+    for i in 0..vlen {
+        let member = members_pos + i * 12;
+        if r.str_at(str_base, r.u32(member)?)? == wanted {
+            let bits = r.u32(member + 8)?;
+            if bits >> 24 != 0 || bits % 8 != 0 {
+                bail!("filesystem member {wanted} is a bitfield or not byte aligned");
+            }
+            let offset = bits / 8;
+            if offset.checked_add(width).is_none_or(|end| end > struct_size) {
+                bail!("filesystem member {wanted} read exceeds struct size");
+            }
+            return Ok(offset);
+        }
+    }
+    bail!("filesystem member {wanted} not found")
 }
 
 /// Size in bytes of a type record's kind-specific trailing data, given
@@ -648,6 +707,72 @@ mod tests {
     }
 
     #[test]
+    fn filesystem_offsets_require_every_path_and_allow_zero_offsets() {
+        for shift in [0, 128] {
+            for missing in std::iter::once(None)
+                .chain(FS_FIELDS.iter().map(|&(owner, field, _)| Some((owner, field))))
+            {
+                let mut b = BtfBuilder::new();
+                let mut structs = std::collections::BTreeMap::<&str, Vec<(&str, u32)>>::new();
+                let mut expected = Vec::new();
+                for (i, &(owner, member, _)) in FS_FIELDS.iter().enumerate() {
+                    let offset = shift + i as u32 * 16;
+                    expected.push(offset);
+                    if missing != Some((owner, member)) {
+                        structs.entry(owner).or_default().push((member, offset));
+                    }
+                }
+                let extra = structs.remove("task_struct").unwrap_or_default();
+                add_lifecycle_structs(&mut b, &lifecycle_task_with(&extra));
+                for (owner, members) in structs {
+                    let size = members.iter().map(|(_, offset)| offset + 16).max().unwrap();
+                    b.add_struct_sized(owner, &members, false, size);
+                }
+                let offsets = parse_task_offsets(&b.build()).unwrap();
+                assert_eq!(offsets.filesystem.map(|fs| fs.offsets),
+                    if missing.is_none() { Some(expected.try_into().unwrap()) } else { None },
+                    "missing={missing:?}, shift={shift}");
+                assert!(offsets.fd_ident.is_none(), "filesystem offsets do not imply dirfd support");
+            }
+        }
+    }
+
+    #[test]
+    fn filesystem_unique_mount_id_is_optional_and_not_aliased_to_legacy() {
+        for unique in [false, true] {
+            let mut b = BtfBuilder::new();
+            let mut structs = std::collections::BTreeMap::<&str, Vec<(&str, u32)>>::new();
+            for (i, &(owner, member, _)) in FS_FIELDS.iter().enumerate() {
+                structs.entry(owner).or_default().push((member, i as u32 * 16));
+            }
+            if unique {
+                structs.entry("mount").or_default().push(("mnt_id_unique", 1024));
+            }
+            let extra = structs.remove("task_struct").unwrap();
+            add_lifecycle_structs(&mut b, &lifecycle_task_with(&extra));
+            for (owner, members) in structs {
+                b.add_struct_sized(owner, &members, false, 2048);
+            }
+            let fs = parse_task_offsets(&b.build()).unwrap().filesystem.unwrap();
+            assert_eq!(fs.unique_mount_id, unique.then_some(1024));
+        }
+    }
+
+    #[test]
+    fn filesystem_member_rejects_bitfields_unaligned_and_out_of_bounds_reads() {
+        for raw_offset in [(3 << 24) | 8, 1, 12 * 8, 16 * 8] {
+            let mut b = BtfBuilder::new();
+            b.add_struct_sized("path", &[("mnt", 0)], true, 16);
+            // Replace the sole member's raw bit offset.
+            b.types[20..24].copy_from_slice(&(raw_offset as u32).to_le_bytes());
+            let bytes = b.build();
+            let r = Reader { buf: &bytes, little_endian: true };
+            assert!(read_fs_member(&r, BTF_HEADER_LEN + b.types.len(),
+                BTF_HEADER_LEN + 12, 1, 16, "mnt", 8).is_err());
+        }
+    }
+
+    #[test]
     fn resolves_drifted_offsets() {
         // The exact drift from issue #37 (6.8.0-117): loginuid/sessionid
         // shifted +24 bytes vs the build kernel.
@@ -772,5 +897,14 @@ mod tests {
         assert!(offsets.signal_live > 0);
         assert!(offsets.signal_group_exit_code > 0);
         assert_eq!(offsets.namespaces.supported, 0xff, "{:?}", offsets.namespaces);
+    }
+
+    #[test]
+    #[ignore = "explicit feasibility probe; kernel support is not a universal test precondition"]
+    fn running_kernel_filesystem_capture_prerequisites() {
+        let offsets = read_and_parse(SYS_BTF).expect("read actual kernel BTF");
+        let filesystem = offsets.filesystem.expect("filesystem capture BTF paths");
+        assert!(offsets.fd_ident.is_some(), "dirfd traversal requires fd chain");
+        eprintln!("kernel filesystem offsets: {filesystem:?}");
     }
 }

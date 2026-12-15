@@ -1357,6 +1357,28 @@ pub const FD_CHAIN_FIELDS: [(&str, &str); 5] = [
     ("file", "f_inode"),
 ];
 
+/// Internal filesystem capture prerequisites, not an event or wire layout.
+/// Each tuple is (owner, direct member, minimum readable bytes) for x86_64.
+/// Nested sequence-counter members are resolved explicitly rather than assuming
+/// that `fs_struct.seq` starts with a u32 on every supported kernel.
+pub const FS_FIELDS: [(&str, &str, u32); 15] = [
+    ("task_struct", "fs", 8),
+    ("fs_struct", "seq", 4),
+    ("seqcount_spinlock", "seqcount", 4),
+    ("seqcount", "sequence", 4),
+    ("fs_struct", "pwd", 16),
+    ("fs_struct", "root", 16),
+    ("path", "mnt", 8),
+    ("path", "dentry", 8),
+    ("dentry", "d_inode", 8),
+    ("inode", "i_ino", 8),
+    ("inode", "i_sb", 8),
+    ("super_block", "s_dev", 4),
+    ("mount", "mnt", 1), // container_of offset, not a pointer read
+    ("mount", "mnt_id", 4),
+    ("file", "f_path", 16),
+];
+
 /// Ordered direct-member offsets for PTY slave classification.
 pub const TTY_FIELDS: [(&str, &str); 3] = [
     ("tty_struct", "driver"),
