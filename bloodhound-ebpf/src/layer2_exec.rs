@@ -6,7 +6,8 @@ use aya_ebpf::{
 use bloodhound_common::*;
 
 use crate::filter::{fill_task_info, should_trace};
-use crate::helpers::{emit_event, read_user_str};
+use crate::helpers::read_user_str;
+use crate::fs_capture::{self, emit as emit_event};
 use crate::maps::{ASSEMBLY_BUF, EXECVE_ENTRY_MAP, EXECVE_TMP_BUF, SCRATCH_BUF};
 
 // ── sys_enter_execve ─────────────────────────────────────────────────────────
@@ -33,7 +34,7 @@ unsafe fn try_sys_enter_execve(ctx: &TracePointContext) -> Result<u32, i64> {
     let filename_ptr: u64 = ctx.read_at(16).map_err(|_| -1i64)?;
     let argv_ptr: u64 = ctx.read_at(24).map_err(|_| -1i64)?;
 
-    capture_exec(EventKind::Execve, filename_ptr, argv_ptr)
+    capture_exec(ctx, EventKind::Execve, filename_ptr, argv_ptr)
 }
 
 // ── sys_exit_execve ──────────────────────────────────────────────────────────
@@ -133,7 +134,7 @@ unsafe fn try_sys_enter_execveat(ctx: &TracePointContext) -> Result<u32, i64> {
     let filename_ptr: u64 = ctx.read_at(24).map_err(|_| -1i64)?;
     let argv_ptr: u64 = ctx.read_at(32).map_err(|_| -1i64)?;
 
-    capture_exec(EventKind::Execveat, filename_ptr, argv_ptr)
+    capture_exec(ctx, EventKind::Execveat, filename_ptr, argv_ptr)
 }
 
 #[tracepoint]
@@ -157,7 +158,7 @@ unsafe fn copy_checked(dst: *mut u8, src: *const u8, len: u32) -> bool {
     ) == 0
 }
 
-unsafe fn capture_exec(kind: EventKind, filename_ptr: u64, argv_ptr: u64) -> Result<u32, i64> {
+unsafe fn capture_exec(ctx: &TracePointContext, kind: EventKind, filename_ptr: u64, argv_ptr: u64) -> Result<u32, i64> {
     let entry = match EXECVE_TMP_BUF.get_ptr_mut(0) {
         Some(p) => &mut *p,
         None => {
@@ -191,6 +192,8 @@ unsafe fn capture_exec(kind: EventKind, filename_ptr: u64, argv_ptr: u64) -> Res
         };
         if !copied { entry.argv_len = 0; entry.header.capture.primary = CaptureStatus::ReadError as u8; }
     }
+    fs_capture::enter(ctx, &entry.header,
+        fs_capture::prefix(entry.filename_buf[0], entry.filename_len, entry.header.capture.secondary), -1)?;
     if EXECVE_ENTRY_MAP.insert(&(bpf_get_current_task() as u64), entry, 0).is_err() {
         crate::maps::exec_failure(EXEC_ENTRY_SAVE_FAILED);
     }

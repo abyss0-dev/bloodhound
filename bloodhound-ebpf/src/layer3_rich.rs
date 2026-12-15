@@ -7,7 +7,8 @@ use bloodhound_common::*;
 
 use crate::fd_ident::fd_to_dev_ino;
 use crate::filter::{get_task_info, should_trace};
-use crate::helpers::{emit_event, bpf_memcpy, read_user_str};
+use crate::helpers::{bpf_memcpy, read_user_str};
+use crate::fs_capture::{self, emit as emit_event};
 use crate::maps::{syscall_failure, syscall_save, syscall_cleanup};
 use crate::maps::{
     ASSEMBLY_BUF, OPENAT_ENTRY_MAP, OPENAT_TMP_BUF, PATH_ENTRY_MAP, PATH_TMP_BUF,
@@ -36,7 +37,7 @@ unsafe fn emit_fixed<T: Sized>(header: &EventHeader, payload: &T) {
         buf.as_mut_ptr().add(EventHeader::SIZE),
         core::mem::size_of::<T>(),
     );
-    emit_event(&buf[..total]);
+    crate::helpers::emit_event(&buf[..total]);
 }
 
 /// Emit event with variable-length data appended. Uses assembly buffer.
@@ -136,6 +137,8 @@ unsafe fn try_sys_enter_openat(ctx: &TracePointContext) -> Result<u32, i64> {
         CaptureStatus::Truncated => 0,
         CaptureStatus::ReadError => PATH_READ_FAILED,
     };
+    fs_capture::enter(ctx, &entry.header,
+        fs_capture::prefix(entry.filename[0], filename_len, status as u8), -1)?;
     if OPENAT_ENTRY_MAP.insert(&pid_tgid, entry, 0).is_err() {
         crate::maps::openat_failure(OPENAT_ENTRY_SAVE_FAILED);
     }
@@ -564,6 +567,8 @@ unsafe fn enter_path_arg(ctx: &TracePointContext, kind: u8, path_arg: usize) -> 
     entry.path1_len = path_len;
     entry.path2_len = 0;
     entry.header.capture = HeaderCapture { version: 1, primary: status as u8, secondary: 0 };
+    fs_capture::enter(ctx, &entry.header,
+        fs_capture::prefix(entry.path1[0], path_len, status as u8), -1)?;
     syscall_save(PATH_ENTRY_MAP.insert(&pid_tgid, entry, 0));
     Ok(0)
 }
@@ -605,6 +610,7 @@ unsafe fn try_enter_fd(ctx: &TracePointContext, kind: u8) -> Result<u32, i64> {
     let entry = unsafe { &mut *entry_ptr };
     entry.data_len = 0;
     entry.header = header;
+    fs_capture::enter(ctx, &entry.header, -1, -1)?;
     let ed = FdData { fd: fd as u32 };
     core::ptr::copy_nonoverlapping(&ed as *const _ as *const u8, entry.data.as_mut_ptr(), core::mem::size_of::<FdData>());
     entry.data_len = core::mem::size_of::<FdData>() as u16;
@@ -620,6 +626,17 @@ unsafe fn try_exit_fd(ctx: &TracePointContext) -> Result<u32, i64> {
     let payload = FdPayload { fd: ed.fd, return_code: ret as i32 };
     emit_fixed(&entry.header, &payload);
     syscall_cleanup(RICH_ENTRY_MAP.remove(&pid_tgid));
+    Ok(0)
+}
+
+unsafe fn try_exit_fchdir(ctx: &TracePointContext) -> Result<u32, i64> {
+    let key = bpf_get_current_pid_tgid();
+    let Some(entry) = RICH_ENTRY_MAP.get(&key) else { return Ok(0); };
+    let ret: i64 = ctx.read_at(16).map_err(|_| -1i64)?;
+    let data: FdData = core::ptr::read_unaligned(entry.data.as_ptr() as *const FdData);
+    let payload = FdPayload { fd: data.fd, return_code: ret as i32 };
+    if !emit_varlen(&entry.header, &payload, &[]) { return Err(-1); }
+    syscall_cleanup(RICH_ENTRY_MAP.remove(&key));
     Ok(0)
 }
 
@@ -660,6 +677,9 @@ unsafe fn try_enter_two_path(ctx: &TracePointContext, kind: TwoPathKind) -> Resu
     entry.header.capture = HeaderCapture {
         version: 1, primary: status1 as u8, secondary: status2 as u8,
     };
+    fs_capture::enter(ctx, &entry.header,
+        fs_capture::prefix(entry.path1[0], path1_len, status1 as u8),
+        fs_capture::prefix(entry.path2[0], path2_len, status2 as u8))?;
     syscall_save(PATH_ENTRY_MAP.insert(&pid_tgid, entry, 0));
     Ok(0)
 }
@@ -691,6 +711,25 @@ unsafe fn try_exit_two_path(ctx: &TracePointContext) -> Result<u32, i64> {
     syscall_cleanup(PATH_ENTRY_MAP.remove(&pid_tgid));
     Ok(0)
 }
+
+// Native x86_64 stat/access/readlink coverage. Result identity is read only by
+// fs_capture at exit and never inferred from return-code success.
+#[tracepoint] pub fn sys_enter_chroot(c: TracePointContext) -> u32 { unsafe { entry_result(try_enter_path(&c, EventKind::Chroot as u8)) } }
+#[tracepoint] pub fn sys_exit_chroot(c: TracePointContext) -> u32 { unsafe { exit_result(try_exit_path(&c)) } }
+#[tracepoint] pub fn sys_enter_statx(c: TracePointContext) -> u32 { unsafe { entry_result(try_enter_at_path(&c, EventKind::Statx as u8)) } }
+#[tracepoint] pub fn sys_exit_statx(c: TracePointContext) -> u32 { unsafe { exit_result(try_exit_path(&c)) } }
+#[tracepoint] pub fn sys_enter_newfstatat(c: TracePointContext) -> u32 { unsafe { entry_result(try_enter_at_path(&c, EventKind::Newfstatat as u8)) } }
+#[tracepoint] pub fn sys_exit_newfstatat(c: TracePointContext) -> u32 { unsafe { exit_result(try_exit_path(&c)) } }
+#[tracepoint] pub fn sys_enter_access(c: TracePointContext) -> u32 { unsafe { entry_result(try_enter_path(&c, EventKind::Access as u8)) } }
+#[tracepoint] pub fn sys_exit_access(c: TracePointContext) -> u32 { unsafe { exit_result(try_exit_path(&c)) } }
+#[tracepoint] pub fn sys_enter_faccessat(c: TracePointContext) -> u32 { unsafe { entry_result(try_enter_at_path(&c, EventKind::Faccessat as u8)) } }
+#[tracepoint] pub fn sys_exit_faccessat(c: TracePointContext) -> u32 { unsafe { exit_result(try_exit_path(&c)) } }
+#[tracepoint] pub fn sys_enter_faccessat2(c: TracePointContext) -> u32 { unsafe { entry_result(try_enter_at_path(&c, EventKind::Faccessat2 as u8)) } }
+#[tracepoint] pub fn sys_exit_faccessat2(c: TracePointContext) -> u32 { unsafe { exit_result(try_exit_path(&c)) } }
+#[tracepoint] pub fn sys_enter_readlink(c: TracePointContext) -> u32 { unsafe { entry_result(try_enter_path(&c, EventKind::Readlink as u8)) } }
+#[tracepoint] pub fn sys_exit_readlink(c: TracePointContext) -> u32 { unsafe { exit_result(try_exit_path(&c)) } }
+#[tracepoint] pub fn sys_enter_readlinkat(c: TracePointContext) -> u32 { unsafe { entry_result(try_enter_at_path(&c, EventKind::Readlinkat as u8)) } }
+#[tracepoint] pub fn sys_exit_readlinkat(c: TracePointContext) -> u32 { unsafe { exit_result(try_exit_path(&c)) } }
 
 // ── sendto / recvfrom ────────────────────────────────────────────────────────
 
@@ -750,7 +789,7 @@ unsafe fn try_exit_sendto_recvfrom(ctx: &TracePointContext) -> Result<u32, i64> 
 #[tracepoint] pub fn sys_enter_chdir(c: TracePointContext) -> u32 { unsafe { entry_result(try_enter_path(&c, EventKind::Chdir as u8)) } }
 #[tracepoint] pub fn sys_exit_chdir(c: TracePointContext) -> u32 { unsafe { exit_result(try_exit_path(&c)) } }
 #[tracepoint] pub fn sys_enter_fchdir(c: TracePointContext) -> u32 { unsafe { entry_result(try_enter_fd(&c, EventKind::Fchdir as u8)) } }
-#[tracepoint] pub fn sys_exit_fchdir(c: TracePointContext) -> u32 { unsafe { exit_result(try_exit_fd(&c)) } }
+#[tracepoint] pub fn sys_exit_fchdir(c: TracePointContext) -> u32 { unsafe { exit_result(try_exit_fchdir(&c)) } }
 #[tracepoint] pub fn sys_enter_unlink(c: TracePointContext) -> u32 { unsafe { entry_result(try_enter_path(&c, EventKind::Unlink as u8)) } }
 #[tracepoint] pub fn sys_exit_unlink(c: TracePointContext) -> u32 { unsafe { exit_result(try_exit_path(&c)) } }
 #[tracepoint] pub fn sys_enter_unlinkat(c: TracePointContext) -> u32 { unsafe { entry_result(try_enter_at_path(&c, EventKind::Unlinkat as u8)) } }

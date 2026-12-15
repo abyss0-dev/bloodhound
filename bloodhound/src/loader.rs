@@ -16,9 +16,16 @@ use crate::{cli::Cli, deserializer::BehaviorEvent, usdt};
 pub struct AttachReport {
     pub probes: u32,
     pub keys: std::collections::BTreeMap<String, bool>,
+    pub fs_mount_id_kind: Option<&'static str>,
 }
 
 impl AttachReport {
+    pub(crate) fn record_fs_context(&mut self, selected: bool, domain: Option<&'static str>) {
+        self.fs_mount_id_kind = if selected { domain } else { None };
+        if selected { self.keys.insert("context.fs_anchor".into(), domain.is_some()); }
+        else { self.keys.remove("context.fs_anchor"); }
+    }
+
     pub(crate) fn record_tty_attach(
         &mut self,
         key: &str,
@@ -61,7 +68,12 @@ pub fn load_and_attach(
     let fd_supported = u32::from(offsets.fd_ident.is_some());
     let tty_offsets = offsets.tty.unwrap_or([0; 3]);
     let tty_supported = u32::from(offsets.tty.is_some());
+    let fs_offsets = crate::fs_context::kernel_offsets(&offsets);
+    let fs_enabled = u32::from(!args.disable_fs_context);
+    report.record_fs_context(fs_enabled != 0, crate::fs_context::domain_name(&fs_offsets));
     let mut bpf = EbpfLoader::new()
+        .set_global("FS_OFFSETS", &fs_offsets, true)
+        .set_global("FS_ENABLED", &fs_enabled, true)
         .set_max_entries("EVENTS", args.ring_buffer_size)
         .set_global("OFF_FD_IDENT", &fd_offsets, true)
         .set_global("FD_IDENT_SUPPORTED", &fd_supported, true)
@@ -145,6 +157,8 @@ pub fn load_and_attach(
     info!("Attaching Layer 3 Tier 2: rich syscalls...");
     let selected_tier2: Vec<_> = TIER2
         .iter()
+        .filter(|syscall| !args.disable_fs_context || !matches!(syscall.nr,
+            NR_STATX | NR_NEWFSTATAT | NR_ACCESS | NR_FACCESSAT | NR_FACCESSAT2 | NR_READLINK | NR_READLINKAT | NR_CHROOT))
         .filter(|syscall| syscall.dedup != Dedup::OptIn || args.enable_rich_sendfile)
         .collect();
     // Report the plan independently of attachment outcomes so readiness can be

@@ -25,6 +25,11 @@ pub struct Cli {
     #[arg(long, default_value_t = false)]
     pub enable_rich_sendfile: bool,
 
+    /// Disable filesystem context and its stat/access/readlink collectors.
+    /// Other syscall collectors and their legacy facts remain available.
+    #[arg(long, default_value_t = false)]
+    pub disable_fs_context: bool,
+
     /// Interval in seconds between synthesised `HEARTBEAT` events.
     ///
     /// Each heartbeat carries drop deltas and events-emitted deltas so

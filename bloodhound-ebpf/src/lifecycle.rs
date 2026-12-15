@@ -135,6 +135,7 @@ unsafe fn try_process_exit(ctx: &RawTracePointContext) -> Result<(), i64> {
             crate::maps::exec_failure(bloodhound_common::EXEC_ENTRY_CLEANUP_FAILED);
         }
     }
+    crate::fs_capture::cleanup(task_key);
     if !should_trace() {
         return Ok(());
     }

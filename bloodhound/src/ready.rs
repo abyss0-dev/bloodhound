@@ -67,16 +67,22 @@ pub fn ready_event(
             name: "bloodhound_ready".into(),
             layer: Layer::Behavior,
         },
-        args: Some(json!({
-            "probes_attached": report.probes,
-            "attached": report.keys,
-            "boot_id": facts.boot_id,
-            "auid": facts.auid,
-            "excluded": [facts.daemon_pid],
-            "heartbeat_interval_ms": facts.heartbeat_interval_ms,
-            "ring_buffer_size": ring_buffer_size,
-            "nsfs_dev": nsfs_dev,
-        })),
+        args: Some({
+            let mut args = json!({
+                "probes_attached": report.probes,
+                "attached": report.keys,
+                "boot_id": facts.boot_id,
+                "auid": facts.auid,
+                "excluded": [facts.daemon_pid],
+                "heartbeat_interval_ms": facts.heartbeat_interval_ms,
+                "ring_buffer_size": ring_buffer_size,
+                "nsfs_dev": nsfs_dev,
+            });
+            if let Some(kind) = report.fs_mount_id_kind {
+                args["fs_anchor"] = json!({"mount_id_kind":kind});
+            }
+            args
+        }),
         return_code: None,
     }
 }
@@ -84,6 +90,29 @@ pub fn ready_event(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn filesystem_readiness_requires_selected_verified_prerequisites() {
+        for selected in [false, true] {
+            for domain in [None, Some("unique"), Some("legacy")] {
+                let mut report = crate::loader::AttachReport::default();
+                report.record_fs_context(selected, domain);
+                let facts = StartupFacts { boot_id: "fixture".into(), auid: 1000,
+                    daemon_pid: 42, heartbeat_interval_ms: 1000 };
+                let event = ready_event(&report, 4096, None, &facts, 100);
+                let args = event.args.unwrap();
+                if selected {
+                    assert_eq!(args["attached"]["context.fs_anchor"], domain.is_some());
+                } else {
+                    assert!(args["attached"].get("context.fs_anchor").is_none());
+                }
+                assert_eq!(args.get("fs_anchor").is_some(), selected && domain.is_some());
+                if selected && domain.is_some() {
+                    assert_eq!(args["fs_anchor"]["mount_id_kind"], domain.unwrap());
+                }
+            }
+        }
+    }
 
     #[test]
     fn namespace_file_dev_matches_stat() {
