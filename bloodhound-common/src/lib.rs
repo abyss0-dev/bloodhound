@@ -1,6 +1,8 @@
 #![no_std]
 
 pub mod exit_claim;
+pub mod fs_context;
+pub mod fs_wire;
 pub mod syscall_collection;
 
 // ── Constants ────────────────────────────────────────────────────────────────
@@ -62,11 +64,13 @@ pub const OPENAT_ENTRY_CAPTURE_FAILED: u32 = 0;
 pub const OPENAT_ENTRY_SAVE_FAILED: u32 = 1;
 pub const OPENAT_EXIT_CAPTURE_FAILED: u32 = 2;
 pub const OPENAT_INVOCATION_INTERRUPTED: u32 = 3;
-pub const OPENAT_FAILURE_REASONS: [&str; 4] = [
+pub const OPENAT_ENTRY_CLEANUP_FAILED: u32 = 4;
+pub const OPENAT_FAILURE_REASONS: [&str; 5] = [
     "entry_capture_failed",
     "entry_save_failed",
     "exit_capture_failed",
     "invocation_interrupted",
+    "entry_cleanup_failed",
 ];
 
 pub const DEV_VALID: u8 = 1;
@@ -190,6 +194,14 @@ event_kinds! {
     Mmap = 62,
     Sendfile = 63,
     Splice = 64,
+    Statx = 65,
+    Newfstatat = 66,
+    Access = 67,
+    Faccessat = 68,
+    Faccessat2 = 69,
+    Readlink = 70,
+    Readlinkat = 71,
+    Chroot = 72,
 
     // Reserved forever: historical offline packet decode only (Phase 2 retirement).
     // Keep these decodable variants, not RESERVED unknown IDs, for legacy records.
@@ -882,6 +894,14 @@ pub const NR_WRITEV: u64 = 20;
 pub const NR_MMAP: u64 = 9;
 pub const NR_SENDFILE: u64 = 40;
 pub const NR_SPLICE: u64 = 275;
+pub const NR_STATX: u64 = 332;
+pub const NR_NEWFSTATAT: u64 = 262;
+pub const NR_ACCESS: u64 = 21;
+pub const NR_FACCESSAT: u64 = 269;
+pub const NR_FACCESSAT2: u64 = 439;
+pub const NR_READLINK: u64 = 89;
+pub const NR_READLINKAT: u64 = 267;
+pub const NR_CHROOT: u64 = 161;
 
 /// `exit` — emitted at sys_enter by Tier 1 raw capture because the
 /// matching sys_exit tracepoint never fires (the task is gone by then). See
@@ -926,6 +946,14 @@ pub struct Tier2 {
 
 /// Layer-3 rich syscall attachment and raw-dedup policy (x86_64).
 pub const TIER2: &[Tier2] = &[
+    Tier2 { name: "chroot", tracepoint: "chroot", nr: NR_CHROOT, dedup: Dedup::NoDedup },
+    Tier2 { name: "statx", tracepoint: "statx", nr: NR_STATX, dedup: Dedup::Dedup },
+    Tier2 { name: "newfstatat", tracepoint: "newfstatat", nr: NR_NEWFSTATAT, dedup: Dedup::Dedup },
+    Tier2 { name: "access", tracepoint: "access", nr: NR_ACCESS, dedup: Dedup::Dedup },
+    Tier2 { name: "faccessat", tracepoint: "faccessat", nr: NR_FACCESSAT, dedup: Dedup::Dedup },
+    Tier2 { name: "faccessat2", tracepoint: "faccessat2", nr: NR_FACCESSAT2, dedup: Dedup::Dedup },
+    Tier2 { name: "readlink", tracepoint: "readlink", nr: NR_READLINK, dedup: Dedup::Dedup },
+    Tier2 { name: "readlinkat", tracepoint: "readlinkat", nr: NR_READLINKAT, dedup: Dedup::Dedup },
     Tier2 {
         name: "openat",
         tracepoint: "openat",
@@ -1355,6 +1383,28 @@ pub const FD_CHAIN_FIELDS: [(&str, &str); 5] = [
     ("fdtable", "max_fds"),
     ("fdtable", "fd"),
     ("file", "f_inode"),
+];
+
+/// Internal filesystem capture prerequisites, not an event or wire layout.
+/// Each tuple is (owner, direct member, minimum readable bytes) for x86_64.
+/// Nested sequence-counter members are resolved explicitly rather than assuming
+/// that `fs_struct.seq` starts with a u32 on every supported kernel.
+pub const FS_FIELDS: [(&str, &str, u32); 15] = [
+    ("task_struct", "fs", 8),
+    ("fs_struct", "seq", 4),
+    ("seqcount_spinlock", "seqcount", 4),
+    ("seqcount", "sequence", 4),
+    ("fs_struct", "pwd", 16),
+    ("fs_struct", "root", 16),
+    ("path", "mnt", 8),
+    ("path", "dentry", 8),
+    ("dentry", "d_inode", 8),
+    ("inode", "i_ino", 8),
+    ("inode", "i_sb", 8),
+    ("super_block", "s_dev", 4),
+    ("mount", "mnt", 1), // container_of offset, not a pointer read
+    ("mount", "mnt_id", 4),
+    ("file", "f_path", 16),
 ];
 
 /// Ordered direct-member offsets for PTY slave classification.

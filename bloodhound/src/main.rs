@@ -5,6 +5,7 @@ mod clock;
 mod consumer;
 mod deserializer;
 mod drop_counter;
+mod fs_context;
 mod heartbeat;
 mod lifecycle;
 mod loader;

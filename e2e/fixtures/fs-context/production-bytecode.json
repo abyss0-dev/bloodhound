@@ -1,0 +1,16 @@
+{
+  "producer_commit": "f8c1fc2771d137597611df7fd36c5fade29a0088",
+  "kernel": "6.8.0-155-generic",
+  "command": "bpftool -j prog show",
+  "note": "Selected live guest Bloodhound programs; byte counts are not verifier processed-instruction counts, per-event CPU cost or exact stack-depth measurements.",
+  "programs": [
+    {"name":"sys_enter_execve","tag":"52fc7c4b4350820a","bytes_xlated":25552,"bytes_jited":13728},
+    {"name":"sys_exit_execve","tag":"41c37daf0f11afb7","bytes_xlated":12000,"bytes_jited":6554},
+    {"name":"sys_enter_statx","tag":"fd98a207f66bbce2","bytes_xlated":24312,"bytes_jited":13009},
+    {"name":"sys_exit_statx","tag":"84656146fa4f07e3","bytes_xlated":11312,"bytes_jited":6316},
+    {"name":"sys_enter_openat","tag":"5e57778a5fae0d6f","bytes_xlated":24216,"bytes_jited":12950},
+    {"name":"sys_exit_openat","tag":"feb8817d67337300","bytes_xlated":12736,"bytes_jited":7028},
+    {"name":"sys_enter_fchdir","tag":"a12320849d2e81d6","bytes_xlated":14152,"bytes_jited":7580},
+    {"name":"sys_exit_fchdir","tag":"3568d9cfa136611c","bytes_xlated":11088,"bytes_jited":6191}
+  ]
+}

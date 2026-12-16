@@ -37,6 +37,7 @@ fn reason_tables_cover_the_map_indices() {
                 OPENAT_ENTRY_SAVE_FAILED,
                 OPENAT_EXIT_CAPTURE_FAILED,
                 OPENAT_INVOCATION_INTERRUPTED,
+                OPENAT_ENTRY_CLEANUP_FAILED,
             ]
             .as_slice(),
         ),

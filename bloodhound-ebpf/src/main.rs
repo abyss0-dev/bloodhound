@@ -3,6 +3,7 @@
 
 mod fd_ident;
 mod filter;
+mod fs_capture;
 mod helpers;
 mod layer1_tty;
 mod layer2_exec;

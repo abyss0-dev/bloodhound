@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://abyss0.dev/spec/behavior_event/fs-anchor.schema.json",
+  "title": "Filesystem context FsAnchor (stage 1)",
+  "description": "Anchor shape only. Readiness, mount-ID domain and temporal consistency are separate contract requirements.",
+  "type": "object",
+  "required": ["status"],
+  "properties": {
+    "status": {"enum": ["complete", "partial", "unavailable", "unsupported", "changed", "unknown"]},
+    "dev_major": {"type": "integer", "minimum": 0, "maximum": 4294967295},
+    "dev_minor": {"type": "integer", "minimum": 0, "maximum": 4294967295},
+    "ino": {"type": "integer", "minimum": 0, "maximum": 18446744073709551615},
+    "mnt_id": {"type": "integer", "minimum": 0, "maximum": 18446744073709551615},
+    "missing_components": {
+      "type": "object",
+      "properties": {
+        "dev_major": {"enum": ["unavailable", "unsupported", "unknown"]},
+        "dev_minor": {"enum": ["unavailable", "unsupported", "unknown"]},
+        "ino": {"enum": ["unavailable", "unsupported", "unknown"]},
+        "mnt_id": {"enum": ["unavailable", "unsupported", "unknown"]}
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": true,
+  "allOf": [
+    {
+      "if": {"properties": {"status": {"const": "complete"}}},
+      "then": {"required": ["dev_major", "dev_minor", "ino", "mnt_id"]}
+    },
+    {
+      "if": {"properties": {"status": {"const": "partial"}}},
+      "then": {
+        "anyOf": [{"required": ["dev_major"]}, {"required": ["dev_minor"]}, {"required": ["ino"]}, {"required": ["mnt_id"]}],
+        "not": {"required": ["dev_major", "dev_minor", "ino", "mnt_id"]},
+        "required": ["missing_components"],
+        "allOf": [
+          {"if": {"required": ["dev_major"]}, "then": {"properties": {"missing_components": {"not": {"required": ["dev_major"]}}}}, "else": {"properties": {"missing_components": {"required": ["dev_major"]}}}},
+          {"if": {"required": ["dev_minor"]}, "then": {"properties": {"missing_components": {"not": {"required": ["dev_minor"]}}}}, "else": {"properties": {"missing_components": {"required": ["dev_minor"]}}}},
+          {"if": {"required": ["ino"]}, "then": {"properties": {"missing_components": {"not": {"required": ["ino"]}}}}, "else": {"properties": {"missing_components": {"required": ["ino"]}}}},
+          {"if": {"required": ["mnt_id"]}, "then": {"properties": {"missing_components": {"not": {"required": ["mnt_id"]}}}}, "else": {"properties": {"missing_components": {"required": ["mnt_id"]}}}}
+        ]
+      }
+    },
+    {
+      "if": {"properties": {"status": {"not": {"const": "partial"}}}},
+      "then": {"not": {"required": ["missing_components"]}}
+    },
+    {
+      "if": {"properties": {"status": {"enum": ["unavailable", "unsupported", "changed", "unknown"]}}},
+      "then": {"not": {"anyOf": [{"required": ["dev_major"]}, {"required": ["dev_minor"]}, {"required": ["ino"]}, {"required": ["mnt_id"]}]}}
+    }
+  ]
+}

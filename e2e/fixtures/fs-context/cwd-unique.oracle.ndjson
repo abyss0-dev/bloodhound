@@ -1,0 +1,4 @@
+{"pid":36945,"syscall":"chdir","return_code":0,"errno":0,"cwd":{"dev_major":253,"dev_minor":1,"ino":262186,"mnt_id":4294967325},"root":{"dev_major":253,"dev_minor":1,"ino":2,"mnt_id":4294967325}}
+{"pid":36945,"syscall":"fchdir","return_code":0,"errno":0,"cwd":{"dev_major":253,"dev_minor":1,"ino":1674,"mnt_id":4294967325},"root":{"dev_major":253,"dev_minor":1,"ino":2,"mnt_id":4294967325}}
+{"pid":36945,"syscall":"fchdir","return_code":-1,"errno":9,"cwd":{"dev_major":253,"dev_minor":1,"ino":1674,"mnt_id":4294967325},"root":{"dev_major":253,"dev_minor":1,"ino":2,"mnt_id":4294967325}}
+{"pid":36945,"syscall":"chdir","return_code":-1,"errno":2,"cwd":{"dev_major":253,"dev_minor":1,"ino":1674,"mnt_id":4294967325},"root":{"dev_major":253,"dev_minor":1,"ino":2,"mnt_id":4294967325}}

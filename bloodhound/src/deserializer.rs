@@ -243,8 +243,8 @@ fn deserialize_process_event(
         bail!("Event data too short for header");
     }
 
-    let header = unsafe { core::ptr::read_unaligned(data.as_ptr() as *const EventHeader) };
-    let payload = &data[EventHeader::SIZE..];
+    let mut header = unsafe { core::ptr::read_unaligned(data.as_ptr() as *const EventHeader) };
+    let (payload, fs_context) = crate::fs_context::split(&mut header, &data[EventHeader::SIZE..])?;
 
     let header_json = EventHeaderJson {
         timestamp: header.timestamp_ns,
@@ -266,7 +266,7 @@ fn deserialize_process_event(
     let mut identity_gap = None;
     let Payload {
         event,
-        args,
+        mut args,
         return_code,
     } = match kind {
         EventKind::TtyRead => parse_tty(payload, "tty_read", header.capture)?,
@@ -291,6 +291,14 @@ fn deserialize_process_event(
         EventKind::Socket => parse_socket(payload)?,
         EventKind::Clone => parse_clone(payload, "clone")?,
         EventKind::Clone3 => parse_clone(payload, "clone3")?,
+        EventKind::Statx => parse_path_event(payload, "statx", header.capture)?,
+        EventKind::Newfstatat => parse_path_event(payload, "newfstatat", header.capture)?,
+        EventKind::Access => parse_path_event(payload, "access", header.capture)?,
+        EventKind::Faccessat => parse_path_event(payload, "faccessat", header.capture)?,
+        EventKind::Faccessat2 => parse_path_event(payload, "faccessat2", header.capture)?,
+        EventKind::Readlink => parse_path_event(payload, "readlink", header.capture)?,
+        EventKind::Readlinkat => parse_path_event(payload, "readlinkat", header.capture)?,
+        EventKind::Chroot => parse_path_event(payload, "chroot", header.capture)?,
         EventKind::Chdir => parse_path_event(payload, "chdir", header.capture)?,
         EventKind::Fchdir => parse_fd_event(payload, "fchdir")?,
         EventKind::Unlink => parse_path_event(payload, "unlink", header.capture)?,
@@ -354,6 +362,9 @@ fn deserialize_process_event(
             observed_tgid: header_json.pid,
         })
     });
+    if let Some(context) = fs_context {
+        crate::fs_context::attach(&mut args, &context);
+    }
     Ok((
         BehaviorEvent {
             header: header_json,

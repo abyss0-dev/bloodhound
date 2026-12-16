@@ -25,6 +25,16 @@ pub struct Cli {
     #[arg(long, default_value_t = false)]
     pub enable_rich_sendfile: bool,
 
+    /// Enable filesystem context and its stat/access/readlink/chroot collectors.
+    /// Opt-in pending production-shaped loss measurements and story qualification.
+    #[arg(long, default_value_t = false, conflicts_with = "disable_fs_context")]
+    pub enable_fs_context: bool,
+
+    /// Explicitly retain legacy collectors/facts (also the default).
+    /// Kept for existing measurement and deployment invocations.
+    #[arg(long, default_value_t = false)]
+    pub disable_fs_context: bool,
+
     /// Interval in seconds between synthesised `HEARTBEAT` events.
     ///
     /// Each heartbeat carries drop deltas and events-emitted deltas so
@@ -65,6 +75,20 @@ pub fn heartbeat_interval_ms(seconds: f64) -> anyhow::Result<u32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn filesystem_context_requires_explicit_enablement() {
+        for extra in [None, Some("--disable-fs-context")] {
+            let mut argv = vec!["bloodhound", "--uid", "1000"];
+            argv.extend(extra);
+            assert!(!Cli::try_parse_from(argv).unwrap().enable_fs_context);
+        }
+        assert!(Cli::try_parse_from(["bloodhound", "--uid", "1000", "--enable-fs-context"])
+            .unwrap().enable_fs_context);
+        assert!(Cli::try_parse_from([
+            "bloodhound", "--uid", "1000", "--enable-fs-context", "--disable-fs-context"
+        ]).is_err());
+    }
 
     #[test]
     fn cadence_is_validated_and_quantized() {

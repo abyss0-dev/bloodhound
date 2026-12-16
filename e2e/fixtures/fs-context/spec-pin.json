@@ -1,0 +1,9 @@
+{
+  "repository": "https://github.com/abyss0-dev/abyss0",
+  "commit": "bbe462eef1e3caa87e8fcac7992101dd088b810d",
+  "directory": "docs/spec/behavior_event",
+  "sha256": {
+    "fs-anchor.schema.json": "c55c6a35950d476705aee49955acce7041097c071043918a6be99c1994ccd3fd",
+    "fs-operation-result.schema.json": "cc190976d2a1e0376b6348fe1854fa7fcbdcd44ab84d2844f493626e447da24b"
+  }
+}
