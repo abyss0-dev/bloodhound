@@ -11,8 +11,8 @@ use bloodhound_common::{fs_context::{self as fs, Anchor, Memory, Offsets, ReadFa
 #[no_mangle]
 pub static mut FS_OFFSETS: Offsets = Offsets { fs: [0; 15], fd: [0; 8], unique_mount_id: 0, mount_id_kind: 0, supported: 0 };
 // Keep this immutable so Aya freezes its .rodata map and the verifier can
-// prune disabled capture. S2 measured 1.242 s of disabled enter-program loads
-// versus 0.153 s on the pin (e2e/fixtures/fs-context/STARTUP.md). Volatile reads
+// prune disabled capture. S2 measured 3,954 versus 778 instructions in the
+// affected programs (e2e/fixtures/fs-context/STARTUP.md:130-135). Volatile reads
 // below preserve the enabled path until the loader patches the constant.
 #[no_mangle]
 pub static FS_ENABLED: u32 = 0;
@@ -60,8 +60,28 @@ pub fn prefix(first: u8, length: u16, status: u8) -> i16 {
 
 /// Correlation is by task pointer plus exact entry timestamp/kind. The pointer
 /// survives exec de_thread; timestamp matching prevents stale pointer reuse.
-#[inline(never)]
+#[inline(always)]
 pub unsafe fn enter(ctx: &TracePointContext, kind: u8, header: &EventHeader, first: i16, second: i16) -> Result<(), i64> {
+    match enter_raw(ctx, kind, header, first, second) {
+        0 => Ok(()),
+        error => Err(error),
+    }
+}
+
+// Result<(), i64> adds a hidden return pointer to the LLVM ABI. Returning a
+// scalar at the non-inlined boundary keeps us within BPF's five registers.
+// Capture failures use -1 and map failures use negative helper error codes;
+// zero therefore unambiguously means success.
+#[inline(never)]
+unsafe fn enter_raw(ctx: &TracePointContext, kind: u8, header: &EventHeader, first: i16, second: i16) -> i64 {
+    match enter_body(ctx, kind, header, first, second) {
+        Ok(()) => 0,
+        Err(error) => error,
+    }
+}
+
+#[inline(always)]
+unsafe fn enter_body(ctx: &TracePointContext, kind: u8, header: &EventHeader, first: i16, second: i16) -> Result<(), i64> {
     // Reading kind back from map-backed headers hides the call site's constant
     // from the verifier, forcing every program through every filesystem arm.
     if !enabled() || !wire::covered(kind) { return Ok(()); }
