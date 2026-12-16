@@ -1,12 +1,13 @@
 """Phase 2 startup facts and default observation-only boundary."""
 import json
 import shlex
+from types import SimpleNamespace
 import uuid
 
 import pytest
 
 REQUIRED = {"lifecycle", "signal", "exec.execve", "raw_syscalls"}
-NON_TIER2_KEYS = REQUIRED | {"exec.execveat", "tty.write", "tty.read", "tty.read_ret", "context.fs_anchor"}
+NON_TIER2_KEYS = REQUIRED | {"exec.execveat", "tty.write", "tty.read", "tty.read_ret"}
 
 
 def assert_attached_matches_loader(daemon, attached):
@@ -21,7 +22,54 @@ def assert_attached_matches_loader(daemon, attached):
     assert tier2
     assert all(attached[key] is True for key in tier2), daemon.stderr()
     assert set(attached) - tier2 == NON_TIER2_KEYS
-    assert attached["context.fs_anchor"] is True
+    assert "context.fs_anchor" not in attached
+
+
+@pytest.mark.parametrize("rich_pairs", [False, True])
+def test_default_readiness_contract_offline(rich_pairs):
+    # Independent startup facts: a default invocation never selects fs context.
+    attached = dict.fromkeys(
+        REQUIRED | {"exec.execveat", "tty.write", "tty.read", "tty.read_ret", "tier2.openat"},
+        True,
+    )
+    if rich_pairs:
+        attached.update({"tier2.sendfile": True, "tier2.splice": True})
+    selection = sorted(key for key in attached if key.startswith("tier2."))
+    daemon = SimpleNamespace(stderr=lambda: "BPF Tier-2 selection: " + json.dumps(selection))
+    assert_attached_matches_loader(daemon, attached)
+
+
+@pytest.mark.parametrize("defect", [
+    "fs_enabled", "fs_false", "missing_key", "unexpected_key", "tier2_false",
+    "tier2_mismatch", "tier2_empty", "missing_report", "duplicate_report",
+])
+def test_invalid_default_readiness_contract_offline(defect):
+    attached = dict.fromkeys(
+        REQUIRED | {"exec.execveat", "tty.write", "tty.read", "tty.read_ret", "tier2.openat"},
+        True,
+    )
+    selection = ["tier2.openat"]
+    if defect in {"fs_enabled", "fs_false"}:
+        attached["context.fs_anchor"] = defect == "fs_enabled"
+    elif defect == "missing_key":
+        del attached["tty.read_ret"]
+    elif defect == "unexpected_key":
+        attached["unexpected"] = True
+    elif defect == "tier2_false":
+        attached["tier2.openat"] = False
+    elif defect == "tier2_mismatch":
+        selection.append("tier2.close")
+    elif defect == "tier2_empty":
+        del attached["tier2.openat"]
+        selection = []
+    report = "BPF Tier-2 selection: " + json.dumps(selection) + "\n"
+    if defect == "missing_report":
+        report = ""
+    elif defect == "duplicate_report":
+        report *= 2
+    daemon = SimpleNamespace(stderr=lambda: report)
+    with pytest.raises(AssertionError):
+        assert_attached_matches_loader(daemon, attached)
 
 
 def tc_state(ssh_cmd):
@@ -51,14 +99,15 @@ def tc_state(ssh_cmd):
     return qdiscs, filters
 
 
+@pytest.mark.parametrize("selection", [(), ("--disable-fs-context",)])
 @pytest.mark.parametrize("seconds,millis", [("0", 0), ("0.0006", 1), ("1", 1000)])
 def test_first_record_is_ready_with_exact_startup_facts(
-    ssh_cmd, foreground_bloodhound, wait_until, seconds, millis,
+    ssh_cmd, foreground_bloodhound, wait_until, seconds, millis, selection,
 ):
     boot = ssh_cmd("cat /proc/sys/kernel/random/boot_id", user="root")
     assert boot.returncode == 0, boot.stderr
     before_qdiscs, before_filters = tc_state(ssh_cmd)
-    with foreground_bloodhound("--heartbeat-interval", seconds) as daemon:
+    with foreground_bloodhound(*selection, "--heartbeat-interval", seconds) as daemon:
         wait_until(lambda: daemon.events(), "first stdout readiness record")
         event = daemon.events()[0]
         assert event["event"]["type"] == "META"
@@ -75,6 +124,7 @@ def test_first_record_is_ready_with_exact_startup_facts(
         actual = ssh_cmd(f"cat /proc/{pid}/comm", user="root")
         assert actual.returncode == 0 and actual.stdout.strip() == "bloodhound"
         assert_attached_matches_loader(daemon, args["attached"])
+        assert "fs_anchor" not in args
         assert "tier2.sendfile" not in args["attached"]
         assert "tier2.splice" not in args["attached"]
         assert all(args["attached"][key] is True for key in REQUIRED)
@@ -153,7 +203,9 @@ def test_live_process_records_are_not_procfs_enriched(ssh_cmd, foreground_bloodh
 def test_selected_rich_pairs_have_readiness_keys(foreground_bloodhound, wait_until):
     with foreground_bloodhound("--enable-rich-sendfile") as daemon:
         wait_until(lambda: daemon.events(), "readiness with selected rich pairs")
-        attached = daemon.events()[0]["args"]["attached"]
+        args = daemon.events()[0]["args"]
+        attached = args["attached"]
         assert_attached_matches_loader(daemon, attached)
+        assert "fs_anchor" not in args
         assert attached["tier2.sendfile"] is True
         assert attached["tier2.splice"] is True
