@@ -15,9 +15,11 @@ selection. Both flags together are rejected. Enabled readiness still requires
 verified prerequisites; selection alone does not claim support. This separates
 merging the producer from paying its acquisition cost in story images.
 
-The historical captures and measurements below retain their exact original
+The historical T13 captures and measurements below retain their exact original
 binaries and invocation provenance. They predate the fchownat fifth-argument
-fix and opt-in selection; they do not verify those changes on a guest. Focused
+fix and opt-in selection; they do not verify those changes on a guest. The
+separate M2 ladder below measures the fixed `6e30258` producer with explicit
+selection, but is not a rerun of the producer's functional acceptance suite. Focused
 unit tests pin every covered native syscall's arity, fchownat resolution flags,
 and default/disabled/enabled selection. The guest suite now explicitly enables
 context and checks both legacy selection modes, but must be rerun on the fixed
@@ -28,19 +30,19 @@ To repeat the historical T13 experiment, copy
 installed at `/opt/bloodhound/bloodhound`, then run as root in that directory:
 
 ```sh
-python3 measure.py /root/bh-fs-measure
+python3 measure.py cold /root/bh-fs-measure --disposable-guest
 ```
 
 The output directory must not exist. The script now passes
 `--enable-fs-context` for enabled trials and `--disable-fs-context` for baselines;
 it still measures the historical two-vCPU guest-cold full-root overload, not M2.
 
-Activation remains pending **M2**, a paired warm workload ladder on a 1-vCPU,
-1024 MiB guest as uid/euid 1000 with the default ring, and **M3**, the enabled
-Process/Filesystem/P1/F1 story E2E runs with Sanjaya as sink. M2 must show no new
-loss at rungs where the disabled baseline has no loss; M3 must pass and retain
-final `drop_count_total` diagnostics. The old `find /` experiment drops in both
-arms and cannot establish that non-regression condition. No latency budget or
+The **M2** warm ladder now reports no new loss at the sampled baseline-zero-loss
+rungs; its grid, counter and build-provenance limits remain explicit below.
+Activation still requires qualified producer evidence and **M3**, the enabled
+Process/Filesystem/P1/F1 story E2E runs with Sanjaya as sink and final
+`drop_count_total` diagnostics. The old `find /` experiment drops in both arms
+and cannot establish that non-regression condition. No latency budget or
 ring-size mitigation is introduced by this selection change.
 
 ## Production integration and real guest evidence
@@ -221,15 +223,107 @@ traffic, CPU acquisition cost, consumer throughput or NDJSON byte overhead.
 The marked trailer is appended in `bloodhound-ebpf/src/fs_capture.rs`; raw and
 path payload framing is in `layer3_raw.rs` and `layer3_rich.rs`.
 
-### Prepared warm workload ladder (M2, not executed)
+### Warm workload ladder (M2, measured 2026-12-16)
 
-The extended [measurement harness](../../e2e/fixtures/fs-context/README.md#warm-workload-ladder-m2)
-prepares production-shaped one-vCPU/1024-MiB, non-root, default-ring comparisons
-with explicit disabled/enabled readiness and a third binary at Story's current
-Bloodhound pin. It uses a **file sink**, not Sanjaya, so even a successful M2
-would establish only relative loss behavior. The real story pipeline E2E (M3)
-and remaining producer fixes/acceptance are still required before activation.
-No ladder measurements or new zero-loss claims are recorded here.
+The [measurement harness](../../e2e/fixtures/fs-context/README.md#warm-workload-ladder-m2)
+completed **81 serial trials** in an isolated disposable QEMU/KVM guest:
+**one vCPU, 1024 MiB**, kernel **6.8.0-155-generic**, audit/effective UID and
+GID **1000**, default **4 MiB** ring and **file sink**, not Sanjaya. Candidate
+`6e30258b6d2978270d0ebe55be850cf071e458fa` used explicit enabled/disabled flags;
+the third binary was built from Story's pinned
+`9adb59ef57b1e95cf391c949075b0efee73d588c` and received neither unsupported flag.
+All 81 readiness records independently confirm the requested mode and ring;
+all commands/daemons returned zero, all command/warmup stderr was empty and no
+collection-failure increment was reported. The guest was powered off afterward.
+
+`warm-ladder.results.json`, `.summary.json`, `.manifest.json` and
+`.stderr-inventory.json` retain aggregate evidence, exact hashes and the build
+and launch provenance. The image hash matches the previously verified cloud
+image; BTF is the same digest as T13. One untraced identical command warmed the
+cache before **each** trial, with no cache flushing. Candidate order was
+AB, BA, AB (three trials per arm), followed by three pinned trials at each
+command's earliest candidate knee, or the maximum rung if neither arm dropped.
+
+An independent guest tree traversal counted 1,000 / 4,000 / 16,000 / 64,000
+regular files, plus 10 / 40 / 160 / 640 subdirectories. Every arm used the same
+fixture. Exec work was floor(rung/16), or **62 / 250 / 1,000 / 4,000** iterations
+of `(cd /tmp && /bin/true)`; input counts are not inferred from surviving events.
+The first untraced warmup exposed an inherited `/root` cwd permission failure
+before any measured run. The harness now uses the principal's home for both
+warmups and measured commands; the failed attempt was retained separately,
+and the complete ladder restarted. No failing assertion was suppressed.
+
+| Command | Rung (files) | Disabled drops (3 trials) | Enabled drops (3 trials) | Median wall s (D / E) | Median command CPU s (D / E) | Median tracer CPU s (D / E) |
+| --- | ---: | --- | --- | --- | --- | --- |
+| find | 1,000 | 0 / 0 / 0 | 0 / 0 / 0 | .028 / .024 | .008 / .003 | 1.492 / 1.858 |
+| find | 4,000 | 0 / 0 / 0 | 0 / 0 / 0 | .027 / .026 | .011 / .006 | 1.533 / 1.797 |
+| find | 16,000 | 0 / 0 / 0 | 0 / 0 / 0 | .029 / .068 | .015 / .023 | 1.596 / 1.900 |
+| find | 64,000 | 0 / 0 / 0 | 0 / 0 / 0 | .131 / .112 | .054 / .045 | 1.727 / 2.082 |
+| ls -lR | 1,000 | 0 / 0 / 0 | 0 / 0 / 0 | .047 / .049 | .017 / .020 | 1.585 / 1.796 |
+| ls -lR | 4,000 | 0 / 0 / 0 | 0 / 0 / 0 | .088 / .091 | .033 / .037 | 1.845 / 2.225 |
+| ls -lR | 16,000 | 14,518 / 14,829 / 14,168 | 21,977 / 22,203 / 22,233 | .250 / .269 | .116 / .119 | 2.037 / 2.362 |
+| ls -lR | 64,000 | 145,492 / 145,717 / 146,203 | 154,027 / 154,154 / 154,262 | .841 / .936 | .386 / .435 | 2.674 / 2.806 |
+| exec | 1,000 | 0 / 0 / 0 | 0 / 0 / 0 | .108 / .105 | .048 / .050 | 1.517 / 1.930 |
+| exec | 4,000 | 0 / 0 / 0 | 0 / 0 / 0 | .332 / .351 | .168 / .182 | 1.628 / 1.942 |
+| exec | 16,000 | 0 / 0 / 0 | 0 / 0 / 0 | 1.198 / 1.193 | .635 / .626 | 2.156 / 2.650 |
+| exec | 64,000 | 10,360 / 2,001 / 511 | 8,194 / 11,864 / 12,767 | 4.216 / 4.479 | 2.200 / 2.305 | 4.037 / 4.414 |
+
+Wall time includes process startup/preexec and up to **20 ms** of wait4 polling
+latency; short-command differences at that scale are not resolved. Tracer CPU
+includes attachment/startup and graceful draining, not just the command
+interval, and must not be interpreted as a steady-state acquisition CPU cost.
+
+| Command | Disabled knee | Enabled knee | Pinned reference (3 drop totals; median wall / command CPU / tracer CPU s) |
+| --- | --- | --- | --- |
+| find | Not reached through 64k | Not reached through 64k | 64k: 0 / 0 / 0; .131 / .059 / .565 |
+| ls -lR | 16k | 16k | 16k: 14,582 / 15,487 / 14,875; .212 / .100 / .848 |
+| exec | 64k (4,000 iterations) | 64k (4,000 iterations) | 64k: 4,153 / 4,837 / 7,865; 4.099 / 2.133 / 2.702 |
+
+**A2 holds on this grid:** no enabled trial dropped at any rung for which all
+three disabled trials had zero drops. Pinned reference classification agrees
+with disabled at all three reference points, but a single reference rung does
+not locate the pin's own knee or prove identical throughput. The coarse grid
+bounds, rather than identifies, a physical cliff: ls transitions somewhere
+between 4k and 16k files, and exec between 1,000 and 4,000 iterations. Enabled
+could cross earlier inside those intervals. Synthetic `find` can use directory
+entry types without statting each regular file; its 640-directory maximum is
+not equivalent to the root-wide T13 tree.
+
+The saturated enabled arm does lose more: at ls 16k the loss proxy ranges
+**44.18–44.69%**, versus **28.48–29.81%** disabled; at ls 64k it is
+77.56–77.68% versus 73.26–73.62%. Exec 4,000 iterations is noisier:
+5.53–8.61% enabled versus 0.34–6.99% disabled. This is evidence of increased
+cost under overload, not a zero-loss claim or a reason to ignore baseline loss.
+
+Comparable input work does **not** make `produced_total` an exact kernel event
+counter. Zero-loss candidate repetitions had identical emitted-plus-drop proxies
+within each rung. At ls 64k the proxy differed by one heartbeat; exec 64k ranged
+148,271–148,291 disabled and 148,282–148,285 enabled. Different retained
+lifecycle precursors and heartbeat counts can affect the emitted proxy under
+loss. The pinned producer also emits `exec_view` records absent in the
+candidate: one extra stream record in find/ls, and about 4,000 in the exec
+reference. The retained per-name counts expose that difference. Exact BPF
+attempt stability under loss was **not established**; no count tolerance was
+invented and `produced_totals_stable` remains false in the derived summary.
+
+Build qualification is also explicit: the session's inherited
+`RUSTUP_TOOLCHAIN=nightly` selected userspace rustc
+`12c36e2539c54397c51d6ea4401defd8768a4f5b` (2026-08-10), while both embedded
+BPF builds used the producer's explicit `nightly-2026-07-29`. Both comparison
+binaries are source-pinned, normal release builds without test features and
+used the same recorded compiler; they are not proven byte-identical to a
+shipped or CI-built artifact. A later attempt to use the declared July-29
+userspace toolchain failed before linking with E0463 because its musl standard
+library target was not installed. No toolchain/host configuration was changed,
+and no unreported replacement binary was measured. The hashes and actual build
+commands in the manifest, rather than a claim about a default toolchain, define
+this experiment. Release-toolchain confirmation remains a qualification limit.
+
+M2 therefore answers the sampled **relative file-sink loss** question only.
+Keep context opt-in; the fixed producer's full guest acceptance, independent
+review and **M3 through Sanjaya with real story images** remain necessary.
+No story pin, production image, runtime policy, consumer gate or ring size was
+changed, and `activation_authorized` remains false.
 
 Retained enabled records had complete cwd/root snapshots. Each enabled run had
 one unavailable captured pathname and unknown base, explicitly preserved. Two

@@ -10,14 +10,15 @@ The default and `--disable-fs-context` preserve legacy selection and unmarked
 framing; specifying both flags is an error. The guest tests explicitly select
 the enabled mode and cover both legacy modes.
 
-The artifacts below are unchanged historical evidence from their pinned
-binaries, before the opt-in switch and the fchownat fifth-argument fix. Rerun
-the producer guest suite on the fixed binary before claiming it was verified
-there. Production-shaped paired loss measurements (M2) and enabled story E2E
-qualification (M3) remain pending; merging alone must not enable story images.
+The native/cwd captures and guest-cold T13 artifacts below are unchanged
+historical evidence from their pinned binaries, before the opt-in switch and
+the fchownat fifth-argument fix. The separate warm M2 ladder now measures the
+fixed `6e30258` producer; it is not a rerun of that producer's functional guest
+suite. M3 through the real story/Sanjaya pipeline and producer qualification
+remain pending; merging alone must not enable story images.
 `measure.py` now explicitly selects both arms. To repeat the historical T13
 experiment, copy it into the disposable QEMU guest and run as root:
-`python3 measure.py /root/bh-fs-measure` (a new output directory). This remains
+`python3 measure.py cold /root/bh-fs-measure --disposable-guest` (a new output directory). This remains
 the guest-cold overload experiment, not the production-shaped M2 ladder.
 
 ## Pinned producer and inputs
@@ -117,8 +118,9 @@ is replaced by an explicit opt-in subcommand to avoid accidental measurements.
 
 ## Warm workload ladder (M2)
 
-**Prepared only; no M2 guest run has been performed.** Run only after the
-producer fixes and binary qualification, in one disposable QEMU guest, serially.
+**81 trials completed on 2026-12-16** against producer `6e30258` and pinned
+source `9adb59e`. See [Recorded evidence](#recorded-m2-evidence) below. Reruns
+must use one disposable QEMU guest, serially, with verified binary inputs.
 This is a relative file-sink comparison, not a Sanjaya pipeline qualification or
 permission to activate the context. M3 still needs the real story images/E2E.
 
@@ -257,6 +259,51 @@ these offline harness tests are not measurement evidence. F-4 warns about
 privileged QEMU cleanup; this harness never launches or kills a guest. F-7's
 single-vCPU contention is consistent with preserving production-shaped CPU
 resources, but is provisioning evidence, not a tracer-cost measurement.
+
+### Recorded M2 evidence
+
+- `warm-ladder.results.json` contains all **81** real guest trial aggregates,
+  exact argv, readiness, drops, emitted counters, timings and capture hashes.
+- `warm-ladder.summary.json` is reproduced by `measure.py ladder-summary`.
+  Candidate knees agree on the sampled grid: find does not drop through 64k
+  files, ls first drops at 16k, exec at 64k (4,000 iterations). No enabled run
+  drops at a rung where all disabled repetitions have zero drops: sampled A2
+  is true. Pinned zero/nonzero-loss classification agrees at the three reference
+  rungs. Enabled overload loss is larger; this is not a loss-free system.
+- `warm-ladder.manifest.json` pins image, binaries, source archives, toolchains,
+  harness, guest configuration, independent fixture counts, artifacts, failed
+  preparation attempts and shutdown. `warm-ladder.user-data` is the exact
+  **disposable guest-only** cloud-init input; its intentionally public fixture
+  password is suitable only for the recorded loopback-bound QEMU SSH forward.
+- `warm-ladder.stderr-inventory.json` retains the sizes/hashes of all command,
+  warmup and daemon stderr files. All measured command and warmup stderr files
+  were empty. Raw captures remain in the powered-off disposable overlay;
+  aggregates export no raw register arguments or non-fixture paths.
+
+```sh
+python3 e2e/fixtures/fs-context/measure.py ladder-summary \
+  e2e/fixtures/fs-context/warm-ladder.results.json
+python3 -m unittest discover -s e2e/fixtures/fs-context -p test_measure.py -v
+```
+
+The fixture test replays all 81 effective arms, source identities, exact daemon
+arguments, complete repetitions, zero return codes, counter arithmetic, empty
+command/warmup stderr and the derived summary. These are real aggregates, not
+synthetic replacement events or proof of missing functional acceptance cases.
+
+The main uncertainties are retained, not converted into a pass: the coarse grid
+cannot rule out a shifted cliff inside an interval; emitted-plus-drops is not
+an exact BPF attempt counter; pinned adds `exec_view`; overloaded exec proxies
+vary; timings of very short commands include 20-ms wait polling; tracer CPU
+includes startup and drain. Both measured userspace binaries were built with
+the same inherited rustc nightly commit `12c36e253` (2026-08-10), not the
+repository-declared July-29 userspace toolchain, while embedded BPF used the
+declared July-29 toolchain. An explicit July-29 musl build later failed because
+that toolchain's musl target was absent. No host toolchain was installed. See
+the manifest and [devnote](../../../docs/devnotes/filesystem-context-feasibility.md)
+for exact build hashes, results, CPU/timing tables and release-qualification
+limits. This does not assert byte identity with a deployed release artifact,
+M3 success, or permission to enable story images.
 
 ## Evidence boundary of the original native capture
 

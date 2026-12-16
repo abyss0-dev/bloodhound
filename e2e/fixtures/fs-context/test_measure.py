@@ -118,6 +118,38 @@ class MeasurementTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 measure.summarize(path)
 
+    def test_committed_warm_ladder_replays_all_81_effective_arms(self):
+        fixture = Path(__file__).parent
+        data = json.loads((fixture / 'warm-ladder.results.json').read_text())
+        manifest = json.loads((fixture / 'warm-ladder.manifest.json').read_text())
+        for key in ('results', 'summary', 'stderr_inventory'):
+            self.assertEqual(measure.sha256(fixture / manifest['artifacts'][key]),
+                             manifest['artifacts'][key + '_sha256'])
+        self.assertEqual(measure.sha256(fixture / manifest['guest']['user_data_file']),
+                         manifest['guest']['user_data_sha256'])
+        self.assertEqual(data['metadata']['harness_sha256'],
+                         manifest['measurement']['harness_sha256'])
+        expected = json.loads((fixture / 'warm-ladder.summary.json').read_text())
+        errors = json.loads((fixture / 'warm-ladder.stderr-inventory.json').read_text())
+        self.assertEqual(len(data['trials']), 81)
+        self.assertEqual(measure.ladder_summary(data['trials']), expected)
+        self.assertEqual(data['metadata']['config']['candidate']['source_commit'],
+                         '6e30258b6d2978270d0ebe55be850cf071e458fa')
+        self.assertEqual(data['metadata']['config']['pinned']['source_commit'], measure.PINNED_COMMIT)
+        for trial in data['trials']:
+            measure.check_readiness(trial['readiness'], trial['arm'])
+            self.assertEqual(trial['tracer_argv'],
+                             measure.daemon_args(trial['arm'], data['metadata']['config']))
+            self.assertEqual(trial['command_usage']['return_code'], 0)
+            self.assertEqual(trial['tracer']['return_code'], 0)
+            self.assertEqual(trial['command_stderr'], '')
+            self.assertEqual(trial['collection_failures'], {})
+            self.assertEqual(trial['produced_total'],
+                             trial['events_emitted'] + trial['drop_count_total'])
+            self.assertEqual(trial['events_emitted'], trial['records'] - 1)
+            self.assertEqual(errors[trial['label'] + '.command.stderr']['bytes'], 0)
+            self.assertEqual(errors[trial['label'] + '.warm.stderr']['bytes'], 0)
+
     def test_pinned_results_are_required_and_compared(self):
         trials = self.trials()
         for cmd in measure.COMMANDS:

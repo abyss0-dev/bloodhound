@@ -1,0 +1,516 @@
+{
+  "knees": {
+    "find": {
+      "disabled": null,
+      "enabled": null
+    },
+    "ls": {
+      "disabled": 16000,
+      "enabled": 16000
+    },
+    "exec": {
+      "disabled": 64000,
+      "enabled": 64000
+    }
+  },
+  "pinned_rungs": {
+    "find": 64000,
+    "ls": 16000,
+    "exec": 64000
+  },
+  "pinned_complete": true,
+  "pinned_zero_loss_matches_disabled": true,
+  "a2_no_new_loss": true,
+  "regressions": [],
+  "produced_totals_stable": false,
+  "produced_ranges": [
+    {
+      "command": "exec",
+      "rung": 1000,
+      "arm": "disabled",
+      "minimum": 2412,
+      "maximum": 2412,
+      "stable": true,
+      "drops": [
+        0,
+        0,
+        0
+      ],
+      "loss_percent": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "command": "exec",
+      "rung": 1000,
+      "arm": "enabled",
+      "minimum": 2412,
+      "maximum": 2412,
+      "stable": true,
+      "drops": [
+        0,
+        0,
+        0
+      ],
+      "loss_percent": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "command": "exec",
+      "rung": 4000,
+      "arm": "disabled",
+      "minimum": 9373,
+      "maximum": 9373,
+      "stable": true,
+      "drops": [
+        0,
+        0,
+        0
+      ],
+      "loss_percent": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "command": "exec",
+      "rung": 4000,
+      "arm": "enabled",
+      "minimum": 9373,
+      "maximum": 9373,
+      "stable": true,
+      "drops": [
+        0,
+        0,
+        0
+      ],
+      "loss_percent": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "command": "exec",
+      "rung": 16000,
+      "arm": "disabled",
+      "minimum": 37148,
+      "maximum": 37148,
+      "stable": true,
+      "drops": [
+        0,
+        0,
+        0
+      ],
+      "loss_percent": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "command": "exec",
+      "rung": 16000,
+      "arm": "enabled",
+      "minimum": 37148,
+      "maximum": 37148,
+      "stable": true,
+      "drops": [
+        0,
+        0,
+        0
+      ],
+      "loss_percent": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "command": "exec",
+      "rung": 64000,
+      "arm": "disabled",
+      "minimum": 148271,
+      "maximum": 148291,
+      "stable": false,
+      "drops": [
+        10360,
+        2001,
+        511
+      ],
+      "loss_percent": [
+        6.986263495424537,
+        1.3495376771226049,
+        0.3446392079368184
+      ]
+    },
+    {
+      "command": "exec",
+      "rung": 64000,
+      "arm": "enabled",
+      "minimum": 148282,
+      "maximum": 148285,
+      "stable": false,
+      "drops": [
+        8194,
+        11864,
+        12767
+      ],
+      "loss_percent": [
+        5.525957297581635,
+        8.000809252453047,
+        8.609887849584915
+      ]
+    },
+    {
+      "command": "exec",
+      "rung": 64000,
+      "arm": "pinned",
+      "minimum": 152278,
+      "maximum": 152280,
+      "stable": false,
+      "drops": [
+        4153,
+        4837,
+        7865
+      ],
+      "loss_percent": [
+        2.7272488475025938,
+        3.1763856054636195,
+        5.164827948515891
+      ]
+    },
+    {
+      "command": "find",
+      "rung": 1000,
+      "arm": "disabled",
+      "minimum": 293,
+      "maximum": 293,
+      "stable": true,
+      "drops": [
+        0,
+        0,
+        0
+      ],
+      "loss_percent": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "command": "find",
+      "rung": 1000,
+      "arm": "enabled",
+      "minimum": 293,
+      "maximum": 293,
+      "stable": true,
+      "drops": [
+        0,
+        0,
+        0
+      ],
+      "loss_percent": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "command": "find",
+      "rung": 4000,
+      "arm": "disabled",
+      "minimum": 866,
+      "maximum": 866,
+      "stable": true,
+      "drops": [
+        0,
+        0,
+        0
+      ],
+      "loss_percent": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "command": "find",
+      "rung": 4000,
+      "arm": "enabled",
+      "minimum": 866,
+      "maximum": 866,
+      "stable": true,
+      "drops": [
+        0,
+        0,
+        0
+      ],
+      "loss_percent": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "command": "find",
+      "rung": 16000,
+      "arm": "disabled",
+      "minimum": 3160,
+      "maximum": 3160,
+      "stable": true,
+      "drops": [
+        0,
+        0,
+        0
+      ],
+      "loss_percent": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "command": "find",
+      "rung": 16000,
+      "arm": "enabled",
+      "minimum": 3160,
+      "maximum": 3160,
+      "stable": true,
+      "drops": [
+        0,
+        0,
+        0
+      ],
+      "loss_percent": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "command": "find",
+      "rung": 64000,
+      "arm": "disabled",
+      "minimum": 12333,
+      "maximum": 12333,
+      "stable": true,
+      "drops": [
+        0,
+        0,
+        0
+      ],
+      "loss_percent": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "command": "find",
+      "rung": 64000,
+      "arm": "enabled",
+      "minimum": 12333,
+      "maximum": 12333,
+      "stable": true,
+      "drops": [
+        0,
+        0,
+        0
+      ],
+      "loss_percent": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "command": "find",
+      "rung": 64000,
+      "arm": "pinned",
+      "minimum": 12334,
+      "maximum": 12334,
+      "stable": true,
+      "drops": [
+        0,
+        0,
+        0
+      ],
+      "loss_percent": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "command": "ls",
+      "rung": 1000,
+      "arm": "disabled",
+      "minimum": 3229,
+      "maximum": 3229,
+      "stable": true,
+      "drops": [
+        0,
+        0,
+        0
+      ],
+      "loss_percent": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "command": "ls",
+      "rung": 1000,
+      "arm": "enabled",
+      "minimum": 3229,
+      "maximum": 3229,
+      "stable": true,
+      "drops": [
+        0,
+        0,
+        0
+      ],
+      "loss_percent": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "command": "ls",
+      "rung": 4000,
+      "arm": "disabled",
+      "minimum": 12532,
+      "maximum": 12532,
+      "stable": true,
+      "drops": [
+        0,
+        0,
+        0
+      ],
+      "loss_percent": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "command": "ls",
+      "rung": 4000,
+      "arm": "enabled",
+      "minimum": 12532,
+      "maximum": 12532,
+      "stable": true,
+      "drops": [
+        0,
+        0,
+        0
+      ],
+      "loss_percent": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "command": "ls",
+      "rung": 16000,
+      "arm": "disabled",
+      "minimum": 49746,
+      "maximum": 49746,
+      "stable": true,
+      "drops": [
+        14518,
+        14829,
+        14168
+      ],
+      "loss_percent": [
+        29.18425602058457,
+        29.80943191412375,
+        28.48068186386845
+      ]
+    },
+    {
+      "command": "ls",
+      "rung": 16000,
+      "arm": "enabled",
+      "minimum": 49746,
+      "maximum": 49746,
+      "stable": true,
+      "drops": [
+        21977,
+        22203,
+        22233
+      ],
+      "loss_percent": [
+        44.17842640614321,
+        44.632734290194186,
+        44.69304064648414
+      ]
+    },
+    {
+      "command": "ls",
+      "rung": 16000,
+      "arm": "pinned",
+      "minimum": 49747,
+      "maximum": 49747,
+      "stable": true,
+      "drops": [
+        14582,
+        15487,
+        14875
+      ],
+      "loss_percent": [
+        29.31232034092508,
+        31.131525519126782,
+        29.901300580939555
+      ]
+    },
+    {
+      "command": "ls",
+      "rung": 64000,
+      "arm": "disabled",
+      "minimum": 198594,
+      "maximum": 198595,
+      "stable": false,
+      "drops": [
+        145492,
+        145717,
+        146203
+      ],
+      "loss_percent": [
+        73.26102500579071,
+        73.37432148000443,
+        73.61867116493366
+      ]
+    },
+    {
+      "command": "ls",
+      "rung": 64000,
+      "arm": "enabled",
+      "minimum": 198594,
+      "maximum": 198594,
+      "stable": true,
+      "drops": [
+        154027,
+        154154,
+        154262
+      ],
+      "loss_percent": [
+        77.55873792763124,
+        77.62268749307633,
+        77.67706980069892
+      ]
+    }
+  ],
+  "collection_failures_present": false,
+  "activation_authorized": false
+}
