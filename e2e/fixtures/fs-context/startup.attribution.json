@@ -1,0 +1,52 @@
+[
+  {
+    "arm": "pinned",
+    "tracer_argv": [
+      "/opt/bloodhound/s2-pinned",
+      "--uid",
+      "1000",
+      "--ring-buffer-size",
+      "4194304"
+    ],
+    "strace_sha256": "e10c2b986fdd58a2ded117572609bd551f2716add17d7e0b713f0c498b1932e5",
+    "bpf_prog_load": 106,
+    "bpf_map_create": 29,
+    "btf_open_count": 2,
+    "btf_read_count": 2992,
+    "caveat": "Counts include failed attempts. Retain decoded read(fd<...>) attribution in raw strace; the syscall summary alone cannot identify BTF reads."
+  },
+  {
+    "arm": "disabled",
+    "tracer_argv": [
+      "/opt/bloodhound/s2-candidate",
+      "--uid",
+      "1000",
+      "--ring-buffer-size",
+      "4194304",
+      "--disable-fs-context"
+    ],
+    "strace_sha256": "42b2e05f01d44a1bfa8304ca227945075042a4ec17ee436b87d081fb92043116",
+    "bpf_prog_load": 106,
+    "bpf_map_create": 32,
+    "btf_open_count": 2,
+    "btf_read_count": 2992,
+    "caveat": "Counts include failed attempts. Retain decoded read(fd<...>) attribution in raw strace; the syscall summary alone cannot identify BTF reads."
+  },
+  {
+    "arm": "enabled",
+    "tracer_argv": [
+      "/opt/bloodhound/s2-candidate",
+      "--uid",
+      "1000",
+      "--ring-buffer-size",
+      "4194304",
+      "--enable-fs-context"
+    ],
+    "strace_sha256": "edc7deb94fff9fb1a1d8621425cdfb48558bbf41ac81caa1dcd8b274ecc83d91",
+    "bpf_prog_load": 122,
+    "bpf_map_create": 32,
+    "btf_open_count": 2,
+    "btf_read_count": 2992,
+    "caveat": "Counts include failed attempts. Retain decoded read(fd<...>) attribution in raw strace; the syscall summary alone cannot identify BTF reads."
+  }
+]

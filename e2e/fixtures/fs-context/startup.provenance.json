@@ -1,0 +1,85 @@
+{
+  "experiment": "S2 startup attribution, 2026-12-16",
+  "m2_evidence_commit": "841997fbd353752eee55488c8d4700c6fa8696c7",
+  "source_archives": {
+    "candidate": "bdb9e6d0a0ff1a42d59a62753f2fc57ba0da775934dd079d1b3bada9574bdb6b",
+    "pinned": "18db529d096a340ed1b8a617d84690938ede38a4a0e9e6b74d0dfbe29c13d83a"
+  },
+  "toolchain": "rustc 1.99.0-nightly (26ae60a9e 2026-07-28)\nbinary: rustc\ncommit-hash: 26ae60a9eeb20b4935be49d7a931a650fa1d2923\ncommit-date: 2026-07-28\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.0-nightly\nLLVM version: 22.1.8\ncargo 1.99.0-nightly (3efb1f477 2026-07-17)\nbpf-linker 0.10.2\n5583a2d63afd145c85742a4cc61b5d16401ae2bd4be0bd98b77b1f181759b6e3  /root/.cargo/bin/bpf-linker\n",
+  "config": {
+    "spec_commit": "bbe462eef1e3caa87e8fcac7992101dd088b810d",
+    "image_sha256": "ce8aacfc51dca2628edf87901336f21d0443bb9961d8523e727f33d76c2c77e2",
+    "qemu_resources": [
+      "-smp",
+      "1",
+      "-m",
+      "1024"
+    ],
+    "candidate": {
+      "path": "/opt/bloodhound/s2-candidate",
+      "source_commit": "7aad75faa659a79ae4b43e33be773cb40da0cbd1",
+      "sha256": "3bce587848b4769f0f9f254fb5ba5e026f903103cc1b6016d104aa164398051f",
+      "build": {
+        "method": "clean-checkout-docker",
+        "rust_toolchain": "nightly-2026-07-29",
+        "bpf_linker": "0.10.2",
+        "dockerfile_sha256": "f988798c53bb3aa98ad68df48e1e73c64e86356627d4d70408b16343ae8b91eb",
+        "builder_image_id": "sha256:cea1fff3d81ed55a3c6711e2da33381e2c00df938c73e5d80c0766b4cfeb95d1",
+        "base_image_digest": "sha256:71ce974fca8456629225ce15108a7d8907a5a24da3afc1d45936d043dbf0d8eb",
+        "docker_version": "29.6.1"
+      }
+    },
+    "pinned": {
+      "path": "/opt/bloodhound/s2-pinned",
+      "source_commit": "9adb59ef57b1e95cf391c949075b0efee73d588c",
+      "sha256": "31093219a5022319fa7727c7dc91a8db82ade520496f7237c802fbd2f3743219",
+      "build": {
+        "method": "clean-checkout-docker",
+        "rust_toolchain": "nightly-2026-07-29",
+        "bpf_linker": "0.10.2",
+        "dockerfile_sha256": "deadf62101d26592da0e0eca31db02f4e3658ce279f21607c725e5abfa4c41ec",
+        "builder_image_id": "sha256:cea1fff3d81ed55a3c6711e2da33381e2c00df938c73e5d80c0766b4cfeb95d1",
+        "base_image_digest": "sha256:71ce974fca8456629225ce15108a7d8907a5a24da3afc1d45936d043dbf0d8eb",
+        "docker_version": "29.6.1"
+      }
+    }
+  },
+  "guest": {
+    "image_sha256": "ce8aacfc51dca2628edf87901336f21d0443bb9961d8523e727f33d76c2c77e2",
+    "seed_sha256": "69a1f0c55f2bc20cc95d25b4e716dbc38ff6c56d17948b5210b932d5f55eb483",
+    "overlay": "Standalone qemu-img convert of the powered-off M2 overlay; only this worktree copy was booted/written.",
+    "resources": [
+      "-smp",
+      "1",
+      "-m",
+      "1024"
+    ],
+    "ssh_bind": "127.0.0.1:2293",
+    "kernel": "6.8.0-155-generic",
+    "btf_sha256": "34946fb571d40ed0ac0d793074ed8b2045cbab35c72667f1ebf2958ad4d2e709",
+    "shutdown_observation": "console reboot: Power down; pidfile absent; port 2293 closed"
+  },
+  "committed_artifacts": {
+    "startup.summary.json": "05e2cedcc60c39ea71b4eb3fc3f30dcd59c035ec828def7567915a1422018eca",
+    "startup.attribution.json": "4f2cb5e08b405c5861c01811e338e5ead9d0becaeb411065c1571fa5e36c487d",
+    "startup.trace-details.json": "f0fbeca4bee8e943dac34e268f232673ee25ea4724b43f3a87819bfa4a449a16",
+    "startup.results.json": "3a7b0f53f1672152aa29970e2472da4822402fcdec40c800ccd76240d6495af6"
+  },
+  "retained_artifacts": {
+    "build-candidate.log": "f45dffce5ae3665b37843d5df53f86e9bbb336ff311cb5ddd076da8bea79a11a",
+    "build-pinned.log": "047ed08e8fa4c99467cf956b0582c347545fa5f23e2d70bbc6f51096193d6910",
+    "toolchain.log": "571129edc709f3828dafe4ea599a518831215ac1b5b7be735e4e4c2962aca6cd",
+    "measurement-final.log": "032bcdafb2c23e12ce8f5a2a817aa29cfb9d83f7f059fbd6381aa745baa538da",
+    "console.log": "33d5cf5556d949dbc095d5711abe6ab39f9c30503cfe8158076a7e714a3d02ce",
+    "actions-check.log": "637ee1909c1db442bbc4a74055f254ff7fbc73cc614042e37cd7675ec9854e97",
+    "workspace-tests.log": "bb8594dabba936a1a4b230fb5e8951365205261062cd4f60c6afa57b884617f0",
+    "final/attribution-disabled-1.strace": "42b2e05f01d44a1bfa8304ca227945075042a4ec17ee436b87d081fb92043116",
+    "final/attribution-enabled-1.strace": "edc7deb94fff9fb1a1d8621425cdfb48558bbf41ac81caa1dcd8b274ecc83d91",
+    "final/attribution-pinned-1.strace": "e10c2b986fdd58a2ded117572609bd551f2716add17d7e0b713f0c498b1932e5"
+  },
+  "attempts": [
+    "Initial SSH password mismatch before deployment.",
+    "First complete 18-trial run plus three attribution runs preserved under guest-results; final complete run adds stream validation, open tracing and -T timing."
+  ],
+  "activation_authorized": false
+}

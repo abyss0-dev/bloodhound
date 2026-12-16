@@ -1,0 +1,2067 @@
+{
+  "attribution-disabled-1.strace": {
+    "bpf_commands": {
+      "BPF_BTF_LOAD": {
+        "calls": 9,
+        "elapsed_s": 0.000115
+      },
+      "BPF_LINK_CREATE": {
+        "calls": 96,
+        "elapsed_s": 0.000787
+      },
+      "BPF_MAP_CREATE": {
+        "calls": 32,
+        "elapsed_s": 0.024444999999999998
+      },
+      "BPF_MAP_FREEZE": {
+        "calls": 1,
+        "elapsed_s": 3e-06
+      },
+      "BPF_MAP_LOOKUP_ELEM": {
+        "calls": 209,
+        "elapsed_s": 0.004358000000000001
+      },
+      "BPF_MAP_UPDATE_ELEM": {
+        "calls": 59,
+        "elapsed_s": 0.00018099999999999995
+      },
+      "BPF_OBJ_GET_INFO_BY_FD": {
+        "calls": 4,
+        "elapsed_s": 1.6e-05
+      },
+      "BPF_PROG_LOAD": {
+        "calls": 106,
+        "elapsed_s": 1.4404760000000003
+      },
+      "BPF_RAW_TRACEPOINT_OPEN": {
+        "calls": 4,
+        "elapsed_s": 6.9e-05
+      }
+    },
+    "programs": {
+      "": {
+        "calls": 6,
+        "elapsed_s": 0.00014199999999999998,
+        "insn_cnt": [
+          6,
+          2,
+          5,
+          2,
+          2,
+          2
+        ]
+      },
+      "aya_name_check": {
+        "calls": 1,
+        "elapsed_s": 8.1e-05,
+        "insn_cnt": [
+          2
+        ]
+      },
+      "raw_sys_enter": {
+        "calls": 1,
+        "elapsed_s": 0.00211,
+        "insn_cnt": [
+          1123
+        ]
+      },
+      "raw_sys_exit": {
+        "calls": 1,
+        "elapsed_s": 0.00039,
+        "insn_cnt": [
+          476
+        ]
+      },
+      "sched_process_e": {
+        "calls": 1,
+        "elapsed_s": 0.001021,
+        "insn_cnt": [
+          1227
+        ]
+      },
+      "sched_process_f": {
+        "calls": 2,
+        "elapsed_s": 0.002441,
+        "insn_cnt": [
+          69,
+          1278
+        ]
+      },
+      "signal_generate": {
+        "calls": 1,
+        "elapsed_s": 0.002697,
+        "insn_cnt": [
+          949
+        ]
+      },
+      "sys_enter_bind": {
+        "calls": 1,
+        "elapsed_s": 0.001089,
+        "insn_cnt": [
+          1108
+        ]
+      },
+      "sys_enter_chdir": {
+        "calls": 1,
+        "elapsed_s": 0.028196,
+        "insn_cnt": [
+          3880
+        ]
+      },
+      "sys_enter_chmod": {
+        "calls": 1,
+        "elapsed_s": 0.037712,
+        "insn_cnt": [
+          3880
+        ]
+      },
+      "sys_enter_chown": {
+        "calls": 1,
+        "elapsed_s": 0.038998,
+        "insn_cnt": [
+          3880
+        ]
+      },
+      "sys_enter_clone": {
+        "calls": 2,
+        "elapsed_s": 0.00118,
+        "insn_cnt": [
+          725,
+          725
+        ]
+      },
+      "sys_enter_conne": {
+        "calls": 1,
+        "elapsed_s": 0.001067,
+        "insn_cnt": [
+          1108
+        ]
+      },
+      "sys_enter_dup": {
+        "calls": 1,
+        "elapsed_s": 0.000836,
+        "insn_cnt": [
+          701
+        ]
+      },
+      "sys_enter_dup2": {
+        "calls": 1,
+        "elapsed_s": 0.000784,
+        "insn_cnt": [
+          701
+        ]
+      },
+      "sys_enter_dup3": {
+        "calls": 1,
+        "elapsed_s": 0.000733,
+        "insn_cnt": [
+          700
+        ]
+      },
+      "sys_enter_execv": {
+        "calls": 2,
+        "elapsed_s": 0.145595,
+        "insn_cnt": [
+          4035,
+          4035
+        ]
+      },
+      "sys_enter_fchdi": {
+        "calls": 1,
+        "elapsed_s": 0.008358,
+        "insn_cnt": [
+          3845
+        ]
+      },
+      "sys_enter_fchmo": {
+        "calls": 2,
+        "elapsed_s": 0.047473,
+        "insn_cnt": [
+          3845,
+          3880
+        ]
+      },
+      "sys_enter_fchow": {
+        "calls": 2,
+        "elapsed_s": 0.049206,
+        "insn_cnt": [
+          3845,
+          3880
+        ]
+      },
+      "sys_enter_fcntl": {
+        "calls": 1,
+        "elapsed_s": 0.00078,
+        "insn_cnt": [
+          697
+        ]
+      },
+      "sys_enter_ftrun": {
+        "calls": 1,
+        "elapsed_s": 0.010983,
+        "insn_cnt": [
+          3845
+        ]
+      },
+      "sys_enter_link": {
+        "calls": 1,
+        "elapsed_s": 0.090902,
+        "insn_cnt": [
+          3954
+        ]
+      },
+      "sys_enter_linka": {
+        "calls": 1,
+        "elapsed_s": 0.085188,
+        "insn_cnt": [
+          3954
+        ]
+      },
+      "sys_enter_liste": {
+        "calls": 1,
+        "elapsed_s": 0.000531,
+        "insn_cnt": [
+          695
+        ]
+      },
+      "sys_enter_mkdir": {
+        "calls": 2,
+        "elapsed_s": 0.066396,
+        "insn_cnt": [
+          3880,
+          3880
+        ]
+      },
+      "sys_enter_mmap": {
+        "calls": 1,
+        "elapsed_s": 0.006075,
+        "insn_cnt": [
+          794
+        ]
+      },
+      "sys_enter_mount": {
+        "calls": 1,
+        "elapsed_s": 0.086184,
+        "insn_cnt": [
+          3954
+        ]
+      },
+      "sys_enter_opena": {
+        "calls": 1,
+        "elapsed_s": 0.027997,
+        "insn_cnt": [
+          3868
+        ]
+      },
+      "sys_enter_pread": {
+        "calls": 1,
+        "elapsed_s": 0.001961,
+        "insn_cnt": [
+          772
+        ]
+      },
+      "sys_enter_pwrit": {
+        "calls": 1,
+        "elapsed_s": 0.001877,
+        "insn_cnt": [
+          772
+        ]
+      },
+      "sys_enter_read": {
+        "calls": 1,
+        "elapsed_s": 0.000972,
+        "insn_cnt": [
+          737
+        ]
+      },
+      "sys_enter_readv": {
+        "calls": 1,
+        "elapsed_s": 0.00177,
+        "insn_cnt": [
+          805
+        ]
+      },
+      "sys_enter_recvf": {
+        "calls": 1,
+        "elapsed_s": 0.002142,
+        "insn_cnt": [
+          1170
+        ]
+      },
+      "sys_enter_renam": {
+        "calls": 2,
+        "elapsed_s": 0.145306,
+        "insn_cnt": [
+          3954,
+          3954
+        ]
+      },
+      "sys_enter_rmdir": {
+        "calls": 1,
+        "elapsed_s": 0.034449,
+        "insn_cnt": [
+          3880
+        ]
+      },
+      "sys_enter_sendt": {
+        "calls": 1,
+        "elapsed_s": 0.002261,
+        "insn_cnt": [
+          1170
+        ]
+      },
+      "sys_enter_socke": {
+        "calls": 1,
+        "elapsed_s": 0.0006,
+        "insn_cnt": [
+          717
+        ]
+      },
+      "sys_enter_symli": {
+        "calls": 2,
+        "elapsed_s": 0.171761,
+        "insn_cnt": [
+          3954,
+          3954
+        ]
+      },
+      "sys_enter_trunc": {
+        "calls": 1,
+        "elapsed_s": 0.040834,
+        "insn_cnt": [
+          3880
+        ]
+      },
+      "sys_enter_umoun": {
+        "calls": 1,
+        "elapsed_s": 0.040485,
+        "insn_cnt": [
+          3880
+        ]
+      },
+      "sys_enter_unlin": {
+        "calls": 2,
+        "elapsed_s": 0.058213,
+        "insn_cnt": [
+          3880,
+          3880
+        ]
+      },
+      "sys_enter_write": {
+        "calls": 2,
+        "elapsed_s": 0.00265,
+        "insn_cnt": [
+          737,
+          805
+        ]
+      },
+      "sys_exit_bind": {
+        "calls": 1,
+        "elapsed_s": 0.000381,
+        "insn_cnt": [
+          429
+        ]
+      },
+      "sys_exit_chdir": {
+        "calls": 1,
+        "elapsed_s": 0.004561,
+        "insn_cnt": [
+          1408
+        ]
+      },
+      "sys_exit_chmod": {
+        "calls": 1,
+        "elapsed_s": 0.006027,
+        "insn_cnt": [
+          1408
+        ]
+      },
+      "sys_exit_chown": {
+        "calls": 1,
+        "elapsed_s": 0.006601,
+        "insn_cnt": [
+          1408
+        ]
+      },
+      "sys_exit_clone": {
+        "calls": 1,
+        "elapsed_s": 0.000434,
+        "insn_cnt": [
+          398
+        ]
+      },
+      "sys_exit_clone3": {
+        "calls": 1,
+        "elapsed_s": 0.000465,
+        "insn_cnt": [
+          398
+        ]
+      },
+      "sys_exit_connec": {
+        "calls": 1,
+        "elapsed_s": 0.000384,
+        "insn_cnt": [
+          429
+        ]
+      },
+      "sys_exit_dup": {
+        "calls": 1,
+        "elapsed_s": 0.000699,
+        "insn_cnt": [
+          402
+        ]
+      },
+      "sys_exit_dup2": {
+        "calls": 1,
+        "elapsed_s": 0.000593,
+        "insn_cnt": [
+          402
+        ]
+      },
+      "sys_exit_dup3": {
+        "calls": 1,
+        "elapsed_s": 0.000575,
+        "insn_cnt": [
+          402
+        ]
+      },
+      "sys_exit_execve": {
+        "calls": 2,
+        "elapsed_s": 0.033951,
+        "insn_cnt": [
+          1494,
+          1494
+        ]
+      },
+      "sys_exit_fchdir": {
+        "calls": 1,
+        "elapsed_s": 0.002095,
+        "insn_cnt": [
+          1380
+        ]
+      },
+      "sys_exit_fchmod": {
+        "calls": 2,
+        "elapsed_s": 0.006666999999999999,
+        "insn_cnt": [
+          374,
+          1408
+        ]
+      },
+      "sys_exit_fchown": {
+        "calls": 2,
+        "elapsed_s": 0.006607,
+        "insn_cnt": [
+          374,
+          1408
+        ]
+      },
+      "sys_exit_fcntl": {
+        "calls": 1,
+        "elapsed_s": 0.000615,
+        "insn_cnt": [
+          402
+        ]
+      },
+      "sys_exit_ftrunc": {
+        "calls": 1,
+        "elapsed_s": 0.000809,
+        "insn_cnt": [
+          374
+        ]
+      },
+      "sys_exit_link": {
+        "calls": 1,
+        "elapsed_s": 0.009048,
+        "insn_cnt": [
+          1426
+        ]
+      },
+      "sys_exit_linkat": {
+        "calls": 1,
+        "elapsed_s": 0.009199,
+        "insn_cnt": [
+          1426
+        ]
+      },
+      "sys_exit_listen": {
+        "calls": 1,
+        "elapsed_s": 0.0004,
+        "insn_cnt": [
+          368
+        ]
+      },
+      "sys_exit_mkdir": {
+        "calls": 1,
+        "elapsed_s": 0.005099,
+        "insn_cnt": [
+          1408
+        ]
+      },
+      "sys_exit_mkdira": {
+        "calls": 1,
+        "elapsed_s": 0.005029,
+        "insn_cnt": [
+          1408
+        ]
+      },
+      "sys_exit_mmap": {
+        "calls": 1,
+        "elapsed_s": 0.001971,
+        "insn_cnt": [
+          626
+        ]
+      },
+      "sys_exit_mount": {
+        "calls": 1,
+        "elapsed_s": 0.008867,
+        "insn_cnt": [
+          1426
+        ]
+      },
+      "sys_exit_openat": {
+        "calls": 1,
+        "elapsed_s": 0.004148,
+        "insn_cnt": [
+          1586
+        ]
+      },
+      "sys_exit_pread6": {
+        "calls": 1,
+        "elapsed_s": 0.000562,
+        "insn_cnt": [
+          446
+        ]
+      },
+      "sys_exit_pwrite": {
+        "calls": 1,
+        "elapsed_s": 0.000548,
+        "insn_cnt": [
+          446
+        ]
+      },
+      "sys_exit_read": {
+        "calls": 1,
+        "elapsed_s": 0.000517,
+        "insn_cnt": [
+          421
+        ]
+      },
+      "sys_exit_readv": {
+        "calls": 1,
+        "elapsed_s": 0.000634,
+        "insn_cnt": [
+          437
+        ]
+      },
+      "sys_exit_recvfr": {
+        "calls": 1,
+        "elapsed_s": 0.000645,
+        "insn_cnt": [
+          486
+        ]
+      },
+      "sys_exit_rename": {
+        "calls": 2,
+        "elapsed_s": 0.01572,
+        "insn_cnt": [
+          1426,
+          1426
+        ]
+      },
+      "sys_exit_rmdir": {
+        "calls": 1,
+        "elapsed_s": 0.005905,
+        "insn_cnt": [
+          1408
+        ]
+      },
+      "sys_exit_sendto": {
+        "calls": 1,
+        "elapsed_s": 0.000681,
+        "insn_cnt": [
+          486
+        ]
+      },
+      "sys_exit_socket": {
+        "calls": 1,
+        "elapsed_s": 0.000389,
+        "insn_cnt": [
+          379
+        ]
+      },
+      "sys_exit_symlin": {
+        "calls": 2,
+        "elapsed_s": 0.017382,
+        "insn_cnt": [
+          1426,
+          1426
+        ]
+      },
+      "sys_exit_trunca": {
+        "calls": 1,
+        "elapsed_s": 0.006206,
+        "insn_cnt": [
+          1408
+        ]
+      },
+      "sys_exit_umount": {
+        "calls": 1,
+        "elapsed_s": 0.006646,
+        "insn_cnt": [
+          1408
+        ]
+      },
+      "sys_exit_unlink": {
+        "calls": 2,
+        "elapsed_s": 0.009461,
+        "insn_cnt": [
+          1408,
+          1408
+        ]
+      },
+      "sys_exit_write": {
+        "calls": 1,
+        "elapsed_s": 0.000486,
+        "insn_cnt": [
+          421
+        ]
+      },
+      "sys_exit_writev": {
+        "calls": 1,
+        "elapsed_s": 0.00062,
+        "insn_cnt": [
+          437
+        ]
+      },
+      "tty_read_probe": {
+        "calls": 1,
+        "elapsed_s": 0.000217,
+        "insn_cnt": [
+          160
+        ]
+      },
+      "tty_read_ret_pr": {
+        "calls": 1,
+        "elapsed_s": 0.00492,
+        "insn_cnt": [
+          923
+        ]
+      },
+      "tty_write_probe": {
+        "calls": 1,
+        "elapsed_s": 0.003286,
+        "insn_cnt": [
+          975
+        ]
+      }
+    },
+    "caveat": "One untimed strace run per arm. -T is elapsed syscall time under tracing, not CPU or a timed-trial estimate. Counts include capability checks and failed loads. No verifier-internal cause is inferred."
+  },
+  "attribution-enabled-1.strace": {
+    "bpf_commands": {
+      "BPF_BTF_LOAD": {
+        "calls": 9,
+        "elapsed_s": 0.000235
+      },
+      "BPF_LINK_CREATE": {
+        "calls": 112,
+        "elapsed_s": 0.0011479999999999995
+      },
+      "BPF_MAP_CREATE": {
+        "calls": 32,
+        "elapsed_s": 0.030258000000000007
+      },
+      "BPF_MAP_FREEZE": {
+        "calls": 1,
+        "elapsed_s": 3e-06
+      },
+      "BPF_MAP_LOOKUP_ELEM": {
+        "calls": 239,
+        "elapsed_s": 0.0022749999999999958
+      },
+      "BPF_MAP_UPDATE_ELEM": {
+        "calls": 66,
+        "elapsed_s": 0.0003639999999999998
+      },
+      "BPF_OBJ_GET_INFO_BY_FD": {
+        "calls": 4,
+        "elapsed_s": 1.9e-05
+      },
+      "BPF_PROG_LOAD": {
+        "calls": 122,
+        "elapsed_s": 2.0517149999999997
+      },
+      "BPF_RAW_TRACEPOINT_OPEN": {
+        "calls": 4,
+        "elapsed_s": 8.499999999999999e-05
+      }
+    },
+    "programs": {
+      "": {
+        "calls": 6,
+        "elapsed_s": 0.00029299999999999997,
+        "insn_cnt": [
+          6,
+          2,
+          5,
+          2,
+          2,
+          2
+        ]
+      },
+      "aya_name_check": {
+        "calls": 1,
+        "elapsed_s": 0.000211,
+        "insn_cnt": [
+          2
+        ]
+      },
+      "raw_sys_enter": {
+        "calls": 1,
+        "elapsed_s": 0.003069,
+        "insn_cnt": [
+          1123
+        ]
+      },
+      "raw_sys_exit": {
+        "calls": 1,
+        "elapsed_s": 0.000538,
+        "insn_cnt": [
+          476
+        ]
+      },
+      "sched_process_e": {
+        "calls": 1,
+        "elapsed_s": 0.001278,
+        "insn_cnt": [
+          1227
+        ]
+      },
+      "sched_process_f": {
+        "calls": 2,
+        "elapsed_s": 0.0036460000000000004,
+        "insn_cnt": [
+          69,
+          1278
+        ]
+      },
+      "signal_generate": {
+        "calls": 1,
+        "elapsed_s": 0.003881,
+        "insn_cnt": [
+          949
+        ]
+      },
+      "sys_enter_acces": {
+        "calls": 1,
+        "elapsed_s": 0.040101,
+        "insn_cnt": [
+          3880
+        ]
+      },
+      "sys_enter_bind": {
+        "calls": 1,
+        "elapsed_s": 0.001618,
+        "insn_cnt": [
+          1108
+        ]
+      },
+      "sys_enter_chdir": {
+        "calls": 1,
+        "elapsed_s": 0.039852,
+        "insn_cnt": [
+          3880
+        ]
+      },
+      "sys_enter_chmod": {
+        "calls": 1,
+        "elapsed_s": 0.039961,
+        "insn_cnt": [
+          3880
+        ]
+      },
+      "sys_enter_chown": {
+        "calls": 1,
+        "elapsed_s": 0.041195,
+        "insn_cnt": [
+          3880
+        ]
+      },
+      "sys_enter_chroo": {
+        "calls": 1,
+        "elapsed_s": 0.039812,
+        "insn_cnt": [
+          3880
+        ]
+      },
+      "sys_enter_clone": {
+        "calls": 2,
+        "elapsed_s": 0.0015249999999999999,
+        "insn_cnt": [
+          725,
+          725
+        ]
+      },
+      "sys_enter_conne": {
+        "calls": 1,
+        "elapsed_s": 0.001809,
+        "insn_cnt": [
+          1108
+        ]
+      },
+      "sys_enter_dup": {
+        "calls": 1,
+        "elapsed_s": 0.000781,
+        "insn_cnt": [
+          701
+        ]
+      },
+      "sys_enter_dup2": {
+        "calls": 1,
+        "elapsed_s": 0.000763,
+        "insn_cnt": [
+          701
+        ]
+      },
+      "sys_enter_dup3": {
+        "calls": 1,
+        "elapsed_s": 0.000876,
+        "insn_cnt": [
+          700
+        ]
+      },
+      "sys_enter_execv": {
+        "calls": 2,
+        "elapsed_s": 0.19866499999999998,
+        "insn_cnt": [
+          4035,
+          4035
+        ]
+      },
+      "sys_enter_facce": {
+        "calls": 2,
+        "elapsed_s": 0.082812,
+        "insn_cnt": [
+          3880,
+          3880
+        ]
+      },
+      "sys_enter_fchdi": {
+        "calls": 1,
+        "elapsed_s": 0.011022,
+        "insn_cnt": [
+          3845
+        ]
+      },
+      "sys_enter_fchmo": {
+        "calls": 2,
+        "elapsed_s": 0.051716,
+        "insn_cnt": [
+          3845,
+          3880
+        ]
+      },
+      "sys_enter_fchow": {
+        "calls": 2,
+        "elapsed_s": 0.050178,
+        "insn_cnt": [
+          3845,
+          3880
+        ]
+      },
+      "sys_enter_fcntl": {
+        "calls": 1,
+        "elapsed_s": 0.000687,
+        "insn_cnt": [
+          697
+        ]
+      },
+      "sys_enter_ftrun": {
+        "calls": 1,
+        "elapsed_s": 0.012054,
+        "insn_cnt": [
+          3845
+        ]
+      },
+      "sys_enter_link": {
+        "calls": 1,
+        "elapsed_s": 0.08867,
+        "insn_cnt": [
+          3954
+        ]
+      },
+      "sys_enter_linka": {
+        "calls": 1,
+        "elapsed_s": 0.093361,
+        "insn_cnt": [
+          3954
+        ]
+      },
+      "sys_enter_liste": {
+        "calls": 1,
+        "elapsed_s": 0.000717,
+        "insn_cnt": [
+          695
+        ]
+      },
+      "sys_enter_mkdir": {
+        "calls": 2,
+        "elapsed_s": 0.077834,
+        "insn_cnt": [
+          3880,
+          3880
+        ]
+      },
+      "sys_enter_mmap": {
+        "calls": 1,
+        "elapsed_s": 0.006337,
+        "insn_cnt": [
+          794
+        ]
+      },
+      "sys_enter_mount": {
+        "calls": 1,
+        "elapsed_s": 0.090137,
+        "insn_cnt": [
+          3954
+        ]
+      },
+      "sys_enter_newfs": {
+        "calls": 1,
+        "elapsed_s": 0.038217,
+        "insn_cnt": [
+          3880
+        ]
+      },
+      "sys_enter_opena": {
+        "calls": 1,
+        "elapsed_s": 0.037019,
+        "insn_cnt": [
+          3868
+        ]
+      },
+      "sys_enter_pread": {
+        "calls": 1,
+        "elapsed_s": 0.001893,
+        "insn_cnt": [
+          772
+        ]
+      },
+      "sys_enter_pwrit": {
+        "calls": 1,
+        "elapsed_s": 0.001811,
+        "insn_cnt": [
+          772
+        ]
+      },
+      "sys_enter_read": {
+        "calls": 1,
+        "elapsed_s": 0.001257,
+        "insn_cnt": [
+          737
+        ]
+      },
+      "sys_enter_readl": {
+        "calls": 2,
+        "elapsed_s": 0.077574,
+        "insn_cnt": [
+          3880,
+          3880
+        ]
+      },
+      "sys_enter_readv": {
+        "calls": 1,
+        "elapsed_s": 0.001664,
+        "insn_cnt": [
+          805
+        ]
+      },
+      "sys_enter_recvf": {
+        "calls": 1,
+        "elapsed_s": 0.002167,
+        "insn_cnt": [
+          1170
+        ]
+      },
+      "sys_enter_renam": {
+        "calls": 2,
+        "elapsed_s": 0.184389,
+        "insn_cnt": [
+          3954,
+          3954
+        ]
+      },
+      "sys_enter_rmdir": {
+        "calls": 1,
+        "elapsed_s": 0.041394,
+        "insn_cnt": [
+          3880
+        ]
+      },
+      "sys_enter_sendt": {
+        "calls": 1,
+        "elapsed_s": 0.00218,
+        "insn_cnt": [
+          1170
+        ]
+      },
+      "sys_enter_socke": {
+        "calls": 1,
+        "elapsed_s": 0.000786,
+        "insn_cnt": [
+          717
+        ]
+      },
+      "sys_enter_statx": {
+        "calls": 1,
+        "elapsed_s": 0.042617,
+        "insn_cnt": [
+          3880
+        ]
+      },
+      "sys_enter_symli": {
+        "calls": 2,
+        "elapsed_s": 0.189685,
+        "insn_cnt": [
+          3954,
+          3954
+        ]
+      },
+      "sys_enter_trunc": {
+        "calls": 1,
+        "elapsed_s": 0.040717,
+        "insn_cnt": [
+          3880
+        ]
+      },
+      "sys_enter_umoun": {
+        "calls": 1,
+        "elapsed_s": 0.039164,
+        "insn_cnt": [
+          3880
+        ]
+      },
+      "sys_enter_unlin": {
+        "calls": 2,
+        "elapsed_s": 0.081204,
+        "insn_cnt": [
+          3880,
+          3880
+        ]
+      },
+      "sys_enter_write": {
+        "calls": 2,
+        "elapsed_s": 0.003131,
+        "insn_cnt": [
+          737,
+          805
+        ]
+      },
+      "sys_exit_access": {
+        "calls": 1,
+        "elapsed_s": 0.006059,
+        "insn_cnt": [
+          1408
+        ]
+      },
+      "sys_exit_bind": {
+        "calls": 1,
+        "elapsed_s": 0.001389,
+        "insn_cnt": [
+          429
+        ]
+      },
+      "sys_exit_chdir": {
+        "calls": 1,
+        "elapsed_s": 0.006091,
+        "insn_cnt": [
+          1408
+        ]
+      },
+      "sys_exit_chmod": {
+        "calls": 1,
+        "elapsed_s": 0.006418,
+        "insn_cnt": [
+          1408
+        ]
+      },
+      "sys_exit_chown": {
+        "calls": 1,
+        "elapsed_s": 0.005982,
+        "insn_cnt": [
+          1408
+        ]
+      },
+      "sys_exit_chroot": {
+        "calls": 1,
+        "elapsed_s": 0.007043,
+        "insn_cnt": [
+          1408
+        ]
+      },
+      "sys_exit_clone": {
+        "calls": 1,
+        "elapsed_s": 0.000559,
+        "insn_cnt": [
+          398
+        ]
+      },
+      "sys_exit_clone3": {
+        "calls": 1,
+        "elapsed_s": 0.000566,
+        "insn_cnt": [
+          398
+        ]
+      },
+      "sys_exit_connec": {
+        "calls": 1,
+        "elapsed_s": 0.000636,
+        "insn_cnt": [
+          429
+        ]
+      },
+      "sys_exit_dup": {
+        "calls": 1,
+        "elapsed_s": 0.000676,
+        "insn_cnt": [
+          402
+        ]
+      },
+      "sys_exit_dup2": {
+        "calls": 1,
+        "elapsed_s": 0.000639,
+        "insn_cnt": [
+          402
+        ]
+      },
+      "sys_exit_dup3": {
+        "calls": 1,
+        "elapsed_s": 0.000831,
+        "insn_cnt": [
+          402
+        ]
+      },
+      "sys_exit_execve": {
+        "calls": 2,
+        "elapsed_s": 0.044737,
+        "insn_cnt": [
+          1494,
+          1494
+        ]
+      },
+      "sys_exit_facces": {
+        "calls": 2,
+        "elapsed_s": 0.013504,
+        "insn_cnt": [
+          1408,
+          1408
+        ]
+      },
+      "sys_exit_fchdir": {
+        "calls": 1,
+        "elapsed_s": 0.002827,
+        "insn_cnt": [
+          1380
+        ]
+      },
+      "sys_exit_fchmod": {
+        "calls": 2,
+        "elapsed_s": 0.007221,
+        "insn_cnt": [
+          374,
+          1408
+        ]
+      },
+      "sys_exit_fchown": {
+        "calls": 2,
+        "elapsed_s": 0.006517,
+        "insn_cnt": [
+          374,
+          1408
+        ]
+      },
+      "sys_exit_fcntl": {
+        "calls": 1,
+        "elapsed_s": 0.000624,
+        "insn_cnt": [
+          402
+        ]
+      },
+      "sys_exit_ftrunc": {
+        "calls": 1,
+        "elapsed_s": 0.000665,
+        "insn_cnt": [
+          374
+        ]
+      },
+      "sys_exit_link": {
+        "calls": 1,
+        "elapsed_s": 0.010362,
+        "insn_cnt": [
+          1426
+        ]
+      },
+      "sys_exit_linkat": {
+        "calls": 1,
+        "elapsed_s": 0.009079,
+        "insn_cnt": [
+          1426
+        ]
+      },
+      "sys_exit_listen": {
+        "calls": 1,
+        "elapsed_s": 0.000552,
+        "insn_cnt": [
+          368
+        ]
+      },
+      "sys_exit_mkdir": {
+        "calls": 1,
+        "elapsed_s": 0.0068,
+        "insn_cnt": [
+          1408
+        ]
+      },
+      "sys_exit_mkdira": {
+        "calls": 1,
+        "elapsed_s": 0.008947,
+        "insn_cnt": [
+          1408
+        ]
+      },
+      "sys_exit_mmap": {
+        "calls": 1,
+        "elapsed_s": 0.001656,
+        "insn_cnt": [
+          626
+        ]
+      },
+      "sys_exit_mount": {
+        "calls": 1,
+        "elapsed_s": 0.009155,
+        "insn_cnt": [
+          1426
+        ]
+      },
+      "sys_exit_newfst": {
+        "calls": 1,
+        "elapsed_s": 0.005983,
+        "insn_cnt": [
+          1408
+        ]
+      },
+      "sys_exit_openat": {
+        "calls": 1,
+        "elapsed_s": 0.005999,
+        "insn_cnt": [
+          1586
+        ]
+      },
+      "sys_exit_pread6": {
+        "calls": 1,
+        "elapsed_s": 0.000528,
+        "insn_cnt": [
+          446
+        ]
+      },
+      "sys_exit_pwrite": {
+        "calls": 1,
+        "elapsed_s": 0.000522,
+        "insn_cnt": [
+          446
+        ]
+      },
+      "sys_exit_read": {
+        "calls": 1,
+        "elapsed_s": 0.000673,
+        "insn_cnt": [
+          421
+        ]
+      },
+      "sys_exit_readli": {
+        "calls": 2,
+        "elapsed_s": 0.011838999999999999,
+        "insn_cnt": [
+          1408,
+          1408
+        ]
+      },
+      "sys_exit_readv": {
+        "calls": 1,
+        "elapsed_s": 0.000515,
+        "insn_cnt": [
+          437
+        ]
+      },
+      "sys_exit_recvfr": {
+        "calls": 1,
+        "elapsed_s": 0.000571,
+        "insn_cnt": [
+          486
+        ]
+      },
+      "sys_exit_rename": {
+        "calls": 2,
+        "elapsed_s": 0.019712,
+        "insn_cnt": [
+          1426,
+          1426
+        ]
+      },
+      "sys_exit_rmdir": {
+        "calls": 1,
+        "elapsed_s": 0.006235,
+        "insn_cnt": [
+          1408
+        ]
+      },
+      "sys_exit_sendto": {
+        "calls": 1,
+        "elapsed_s": 0.000624,
+        "insn_cnt": [
+          486
+        ]
+      },
+      "sys_exit_socket": {
+        "calls": 1,
+        "elapsed_s": 0.000518,
+        "insn_cnt": [
+          379
+        ]
+      },
+      "sys_exit_statx": {
+        "calls": 1,
+        "elapsed_s": 0.006853,
+        "insn_cnt": [
+          1408
+        ]
+      },
+      "sys_exit_symlin": {
+        "calls": 2,
+        "elapsed_s": 0.020548999999999998,
+        "insn_cnt": [
+          1426,
+          1426
+        ]
+      },
+      "sys_exit_trunca": {
+        "calls": 1,
+        "elapsed_s": 0.006691,
+        "insn_cnt": [
+          1408
+        ]
+      },
+      "sys_exit_umount": {
+        "calls": 1,
+        "elapsed_s": 0.008449,
+        "insn_cnt": [
+          1408
+        ]
+      },
+      "sys_exit_unlink": {
+        "calls": 2,
+        "elapsed_s": 0.015373000000000001,
+        "insn_cnt": [
+          1408,
+          1408
+        ]
+      },
+      "sys_exit_write": {
+        "calls": 1,
+        "elapsed_s": 0.000573,
+        "insn_cnt": [
+          421
+        ]
+      },
+      "sys_exit_writev": {
+        "calls": 1,
+        "elapsed_s": 0.00053,
+        "insn_cnt": [
+          437
+        ]
+      },
+      "tty_read_probe": {
+        "calls": 1,
+        "elapsed_s": 0.000133,
+        "insn_cnt": [
+          160
+        ]
+      },
+      "tty_read_ret_pr": {
+        "calls": 1,
+        "elapsed_s": 0.003595,
+        "insn_cnt": [
+          923
+        ]
+      },
+      "tty_write_probe": {
+        "calls": 1,
+        "elapsed_s": 0.003447,
+        "insn_cnt": [
+          975
+        ]
+      }
+    },
+    "caveat": "One untimed strace run per arm. -T is elapsed syscall time under tracing, not CPU or a timed-trial estimate. Counts include capability checks and failed loads. No verifier-internal cause is inferred."
+  },
+  "attribution-pinned-1.strace": {
+    "bpf_commands": {
+      "BPF_BTF_LOAD": {
+        "calls": 9,
+        "elapsed_s": 0.000134
+      },
+      "BPF_LINK_CREATE": {
+        "calls": 96,
+        "elapsed_s": 0.005149999999999988
+      },
+      "BPF_MAP_CREATE": {
+        "calls": 29,
+        "elapsed_s": 0.026669000000000005
+      },
+      "BPF_MAP_FREEZE": {
+        "calls": 1,
+        "elapsed_s": 2e-06
+      },
+      "BPF_MAP_LOOKUP_ELEM": {
+        "calls": 202,
+        "elapsed_s": 0.0011029999999999994
+      },
+      "BPF_MAP_UPDATE_ELEM": {
+        "calls": 59,
+        "elapsed_s": 0.00013999999999999988
+      },
+      "BPF_OBJ_GET_INFO_BY_FD": {
+        "calls": 4,
+        "elapsed_s": 1.3e-05
+      },
+      "BPF_PROG_LOAD": {
+        "calls": 106,
+        "elapsed_s": 0.18548100000000003
+      },
+      "BPF_RAW_TRACEPOINT_OPEN": {
+        "calls": 4,
+        "elapsed_s": 6.6e-05
+      }
+    },
+    "programs": {
+      "": {
+        "calls": 6,
+        "elapsed_s": 0.000187,
+        "insn_cnt": [
+          6,
+          2,
+          5,
+          2,
+          2,
+          2
+        ]
+      },
+      "aya_name_check": {
+        "calls": 1,
+        "elapsed_s": 0.00012,
+        "insn_cnt": [
+          2
+        ]
+      },
+      "raw_sys_enter": {
+        "calls": 1,
+        "elapsed_s": 0.002266,
+        "insn_cnt": [
+          1123
+        ]
+      },
+      "raw_sys_exit": {
+        "calls": 1,
+        "elapsed_s": 0.000378,
+        "insn_cnt": [
+          476
+        ]
+      },
+      "sched_process_e": {
+        "calls": 1,
+        "elapsed_s": 0.000918,
+        "insn_cnt": [
+          1177
+        ]
+      },
+      "sched_process_f": {
+        "calls": 2,
+        "elapsed_s": 0.0024460000000000003,
+        "insn_cnt": [
+          69,
+          1278
+        ]
+      },
+      "signal_generate": {
+        "calls": 1,
+        "elapsed_s": 0.002519,
+        "insn_cnt": [
+          949
+        ]
+      },
+      "sys_enter_bind": {
+        "calls": 1,
+        "elapsed_s": 0.000999,
+        "insn_cnt": [
+          1108
+        ]
+      },
+      "sys_enter_chdir": {
+        "calls": 1,
+        "elapsed_s": 0.000673,
+        "insn_cnt": [
+          723
+        ]
+      },
+      "sys_enter_chmod": {
+        "calls": 1,
+        "elapsed_s": 0.000897,
+        "insn_cnt": [
+          723
+        ]
+      },
+      "sys_enter_chown": {
+        "calls": 1,
+        "elapsed_s": 0.000553,
+        "insn_cnt": [
+          723
+        ]
+      },
+      "sys_enter_clone": {
+        "calls": 2,
+        "elapsed_s": 0.001086,
+        "insn_cnt": [
+          725,
+          725
+        ]
+      },
+      "sys_enter_conne": {
+        "calls": 1,
+        "elapsed_s": 0.001035,
+        "insn_cnt": [
+          1108
+        ]
+      },
+      "sys_enter_dup": {
+        "calls": 1,
+        "elapsed_s": 0.000537,
+        "insn_cnt": [
+          701
+        ]
+      },
+      "sys_enter_dup2": {
+        "calls": 1,
+        "elapsed_s": 0.000613,
+        "insn_cnt": [
+          701
+        ]
+      },
+      "sys_enter_dup3": {
+        "calls": 1,
+        "elapsed_s": 0.000512,
+        "insn_cnt": [
+          700
+        ]
+      },
+      "sys_enter_execv": {
+        "calls": 2,
+        "elapsed_s": 0.115006,
+        "insn_cnt": [
+          1534,
+          1534
+        ]
+      },
+      "sys_enter_fchdi": {
+        "calls": 1,
+        "elapsed_s": 0.000724,
+        "insn_cnt": [
+          699
+        ]
+      },
+      "sys_enter_fchmo": {
+        "calls": 2,
+        "elapsed_s": 0.0012079999999999999,
+        "insn_cnt": [
+          699,
+          723
+        ]
+      },
+      "sys_enter_fchow": {
+        "calls": 2,
+        "elapsed_s": 0.001104,
+        "insn_cnt": [
+          699,
+          723
+        ]
+      },
+      "sys_enter_fcntl": {
+        "calls": 1,
+        "elapsed_s": 0.0005,
+        "insn_cnt": [
+          697
+        ]
+      },
+      "sys_enter_ftrun": {
+        "calls": 1,
+        "elapsed_s": 0.000528,
+        "insn_cnt": [
+          699
+        ]
+      },
+      "sys_enter_link": {
+        "calls": 1,
+        "elapsed_s": 0.000671,
+        "insn_cnt": [
+          778
+        ]
+      },
+      "sys_enter_linka": {
+        "calls": 1,
+        "elapsed_s": 0.000684,
+        "insn_cnt": [
+          778
+        ]
+      },
+      "sys_enter_liste": {
+        "calls": 1,
+        "elapsed_s": 0.000561,
+        "insn_cnt": [
+          695
+        ]
+      },
+      "sys_enter_mkdir": {
+        "calls": 2,
+        "elapsed_s": 0.001307,
+        "insn_cnt": [
+          723,
+          723
+        ]
+      },
+      "sys_enter_mmap": {
+        "calls": 1,
+        "elapsed_s": 0.00466,
+        "insn_cnt": [
+          794
+        ]
+      },
+      "sys_enter_mount": {
+        "calls": 1,
+        "elapsed_s": 0.000618,
+        "insn_cnt": [
+          778
+        ]
+      },
+      "sys_enter_opena": {
+        "calls": 1,
+        "elapsed_s": 0.000667,
+        "insn_cnt": [
+          724
+        ]
+      },
+      "sys_enter_pread": {
+        "calls": 1,
+        "elapsed_s": 0.001394,
+        "insn_cnt": [
+          772
+        ]
+      },
+      "sys_enter_pwrit": {
+        "calls": 1,
+        "elapsed_s": 0.001576,
+        "insn_cnt": [
+          772
+        ]
+      },
+      "sys_enter_read": {
+        "calls": 1,
+        "elapsed_s": 0.00091,
+        "insn_cnt": [
+          737
+        ]
+      },
+      "sys_enter_readv": {
+        "calls": 1,
+        "elapsed_s": 0.00124,
+        "insn_cnt": [
+          805
+        ]
+      },
+      "sys_enter_recvf": {
+        "calls": 1,
+        "elapsed_s": 0.001663,
+        "insn_cnt": [
+          1170
+        ]
+      },
+      "sys_enter_renam": {
+        "calls": 2,
+        "elapsed_s": 0.001326,
+        "insn_cnt": [
+          778,
+          778
+        ]
+      },
+      "sys_enter_rmdir": {
+        "calls": 1,
+        "elapsed_s": 0.000599,
+        "insn_cnt": [
+          723
+        ]
+      },
+      "sys_enter_sendt": {
+        "calls": 1,
+        "elapsed_s": 0.001804,
+        "insn_cnt": [
+          1170
+        ]
+      },
+      "sys_enter_socke": {
+        "calls": 1,
+        "elapsed_s": 0.000551,
+        "insn_cnt": [
+          717
+        ]
+      },
+      "sys_enter_symli": {
+        "calls": 2,
+        "elapsed_s": 0.0014320000000000001,
+        "insn_cnt": [
+          778,
+          778
+        ]
+      },
+      "sys_enter_trunc": {
+        "calls": 1,
+        "elapsed_s": 0.000593,
+        "insn_cnt": [
+          723
+        ]
+      },
+      "sys_enter_umoun": {
+        "calls": 1,
+        "elapsed_s": 0.000602,
+        "insn_cnt": [
+          723
+        ]
+      },
+      "sys_enter_unlin": {
+        "calls": 2,
+        "elapsed_s": 0.001384,
+        "insn_cnt": [
+          723,
+          723
+        ]
+      },
+      "sys_enter_write": {
+        "calls": 2,
+        "elapsed_s": 0.002338,
+        "insn_cnt": [
+          737,
+          805
+        ]
+      },
+      "sys_exit_bind": {
+        "calls": 1,
+        "elapsed_s": 0.000418,
+        "insn_cnt": [
+          429
+        ]
+      },
+      "sys_exit_chdir": {
+        "calls": 1,
+        "elapsed_s": 0.000122,
+        "insn_cnt": [
+          356
+        ]
+      },
+      "sys_exit_chmod": {
+        "calls": 1,
+        "elapsed_s": 0.000797,
+        "insn_cnt": [
+          356
+        ]
+      },
+      "sys_exit_chown": {
+        "calls": 1,
+        "elapsed_s": 0.000232,
+        "insn_cnt": [
+          356
+        ]
+      },
+      "sys_exit_clone": {
+        "calls": 1,
+        "elapsed_s": 0.000421,
+        "insn_cnt": [
+          398
+        ]
+      },
+      "sys_exit_clone3": {
+        "calls": 1,
+        "elapsed_s": 0.000431,
+        "insn_cnt": [
+          398
+        ]
+      },
+      "sys_exit_connec": {
+        "calls": 1,
+        "elapsed_s": 0.000435,
+        "insn_cnt": [
+          429
+        ]
+      },
+      "sys_exit_dup": {
+        "calls": 1,
+        "elapsed_s": 0.000469,
+        "insn_cnt": [
+          402
+        ]
+      },
+      "sys_exit_dup2": {
+        "calls": 1,
+        "elapsed_s": 0.000474,
+        "insn_cnt": [
+          402
+        ]
+      },
+      "sys_exit_dup3": {
+        "calls": 1,
+        "elapsed_s": 0.000409,
+        "insn_cnt": [
+          402
+        ]
+      },
+      "sys_exit_execve": {
+        "calls": 2,
+        "elapsed_s": 0.000979,
+        "insn_cnt": [
+          439,
+          439
+        ]
+      },
+      "sys_exit_fchdir": {
+        "calls": 1,
+        "elapsed_s": 0.000426,
+        "insn_cnt": [
+          374
+        ]
+      },
+      "sys_exit_fchmod": {
+        "calls": 2,
+        "elapsed_s": 0.000651,
+        "insn_cnt": [
+          374,
+          356
+        ]
+      },
+      "sys_exit_fchown": {
+        "calls": 2,
+        "elapsed_s": 0.000577,
+        "insn_cnt": [
+          374,
+          356
+        ]
+      },
+      "sys_exit_fcntl": {
+        "calls": 1,
+        "elapsed_s": 0.000465,
+        "insn_cnt": [
+          402
+        ]
+      },
+      "sys_exit_ftrunc": {
+        "calls": 1,
+        "elapsed_s": 0.000447,
+        "insn_cnt": [
+          374
+        ]
+      },
+      "sys_exit_link": {
+        "calls": 1,
+        "elapsed_s": 0.000341,
+        "insn_cnt": [
+          374
+        ]
+      },
+      "sys_exit_linkat": {
+        "calls": 1,
+        "elapsed_s": 0.000162,
+        "insn_cnt": [
+          374
+        ]
+      },
+      "sys_exit_listen": {
+        "calls": 1,
+        "elapsed_s": 0.000447,
+        "insn_cnt": [
+          368
+        ]
+      },
+      "sys_exit_mkdir": {
+        "calls": 1,
+        "elapsed_s": 0.000125,
+        "insn_cnt": [
+          356
+        ]
+      },
+      "sys_exit_mkdira": {
+        "calls": 1,
+        "elapsed_s": 0.000126,
+        "insn_cnt": [
+          356
+        ]
+      },
+      "sys_exit_mmap": {
+        "calls": 1,
+        "elapsed_s": 0.001193,
+        "insn_cnt": [
+          626
+        ]
+      },
+      "sys_exit_mount": {
+        "calls": 1,
+        "elapsed_s": 0.000187,
+        "insn_cnt": [
+          374
+        ]
+      },
+      "sys_exit_openat": {
+        "calls": 1,
+        "elapsed_s": 0.00017,
+        "insn_cnt": [
+          530
+        ]
+      },
+      "sys_exit_pread6": {
+        "calls": 1,
+        "elapsed_s": 0.000416,
+        "insn_cnt": [
+          446
+        ]
+      },
+      "sys_exit_pwrite": {
+        "calls": 1,
+        "elapsed_s": 0.000425,
+        "insn_cnt": [
+          446
+        ]
+      },
+      "sys_exit_read": {
+        "calls": 1,
+        "elapsed_s": 0.000488,
+        "insn_cnt": [
+          421
+        ]
+      },
+      "sys_exit_readv": {
+        "calls": 1,
+        "elapsed_s": 0.000376,
+        "insn_cnt": [
+          437
+        ]
+      },
+      "sys_exit_recvfr": {
+        "calls": 1,
+        "elapsed_s": 0.000434,
+        "insn_cnt": [
+          486
+        ]
+      },
+      "sys_exit_rename": {
+        "calls": 2,
+        "elapsed_s": 0.000343,
+        "insn_cnt": [
+          374,
+          374
+        ]
+      },
+      "sys_exit_rmdir": {
+        "calls": 1,
+        "elapsed_s": 0.000124,
+        "insn_cnt": [
+          356
+        ]
+      },
+      "sys_exit_sendto": {
+        "calls": 1,
+        "elapsed_s": 0.000394,
+        "insn_cnt": [
+          486
+        ]
+      },
+      "sys_exit_socket": {
+        "calls": 1,
+        "elapsed_s": 0.000377,
+        "insn_cnt": [
+          379
+        ]
+      },
+      "sys_exit_symlin": {
+        "calls": 2,
+        "elapsed_s": 0.00035499999999999996,
+        "insn_cnt": [
+          374,
+          374
+        ]
+      },
+      "sys_exit_trunca": {
+        "calls": 1,
+        "elapsed_s": 0.000138,
+        "insn_cnt": [
+          356
+        ]
+      },
+      "sys_exit_umount": {
+        "calls": 1,
+        "elapsed_s": 0.000129,
+        "insn_cnt": [
+          356
+        ]
+      },
+      "sys_exit_unlink": {
+        "calls": 2,
+        "elapsed_s": 0.000303,
+        "insn_cnt": [
+          356,
+          356
+        ]
+      },
+      "sys_exit_write": {
+        "calls": 1,
+        "elapsed_s": 0.000426,
+        "insn_cnt": [
+          421
+        ]
+      },
+      "sys_exit_writev": {
+        "calls": 1,
+        "elapsed_s": 0.000531,
+        "insn_cnt": [
+          437
+        ]
+      },
+      "tty_read_probe": {
+        "calls": 1,
+        "elapsed_s": 0.00013,
+        "insn_cnt": [
+          160
+        ]
+      },
+      "tty_read_ret_pr": {
+        "calls": 1,
+        "elapsed_s": 0.005569,
+        "insn_cnt": [
+          923
+        ]
+      },
+      "tty_write_probe": {
+        "calls": 1,
+        "elapsed_s": 0.00263,
+        "insn_cnt": [
+          975
+        ]
+      }
+    },
+    "caveat": "One untimed strace run per arm. -T is elapsed syscall time under tracing, not CPU or a timed-trial estimate. Counts include capability checks and failed loads. No verifier-internal cause is inferred."
+  }
+}

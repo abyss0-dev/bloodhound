@@ -317,6 +317,15 @@ for exact build hashes, results, CPU/timing tables and release-qualification
 limits. This does not assert byte identity with a deployed release artifact,
 M3 success, or permission to enable story images.
 
+## S2 startup attribution follow-up
+
+[STARTUP.md](STARTUP.md) records the interleaved Docker-built P/D/E startup,
+five-second idle and drain experiment, exact provenance, 18 real trials,
+separate untimed syscall attribution and offline replay. D's additional system
+CPU is before readiness (median +1.15 s versus P), not steady-state idle or
+drain. This narrows M2 finding 1 without changing its historical binary hashes,
+authorizing production activation, or substituting for M3 story-load gates.
+
 ## Evidence boundary of the original native capture
 
 This capture does not cover the full mount/chroot/deleted-cwd matrix, 1,000 execs, production shared-fs races, absent-BTF startup injection, or three cold `find /` measurements. It establishes no production overhead/UX budget, universal kernel support, CI result or independent review. The expanded guest suite and aggregate measurements are separate evidence described above; this small native capture alone does not establish those gates.
