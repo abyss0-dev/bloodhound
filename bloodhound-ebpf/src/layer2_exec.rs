@@ -158,6 +158,7 @@ unsafe fn copy_checked(dst: *mut u8, src: *const u8, len: u32) -> bool {
     ) == 0
 }
 
+#[inline(always)]
 unsafe fn capture_exec(ctx: &TracePointContext, kind: EventKind, filename_ptr: u64, argv_ptr: u64) -> Result<u32, i64> {
     let entry = match EXECVE_TMP_BUF.get_ptr_mut(0) {
         Some(p) => &mut *p,
@@ -192,7 +193,7 @@ unsafe fn capture_exec(ctx: &TracePointContext, kind: EventKind, filename_ptr: u
         };
         if !copied { entry.argv_len = 0; entry.header.capture.primary = CaptureStatus::ReadError as u8; }
     }
-    fs_capture::enter(ctx, &entry.header,
+    fs_capture::enter(ctx, kind as u8, &entry.header,
         fs_capture::prefix(entry.filename_buf[0], entry.filename_len, entry.header.capture.secondary), -1)?;
     if EXECVE_ENTRY_MAP.insert(&(bpf_get_current_task() as u64), entry, 0).is_err() {
         crate::maps::exec_failure(EXEC_ENTRY_SAVE_FAILED);

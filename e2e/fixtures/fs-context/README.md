@@ -21,6 +21,25 @@ experiment, copy it into the disposable QEMU guest and run as root:
 `python3 measure.py cold /root/bh-fs-measure --disposable-guest` (a new output directory). This remains
 the guest-cold overload experiment, not the production-shaped M2 ladder.
 
+## Focused offline dispatch build check
+
+With the pinned Rust toolchain, bpf-linker and bpftool installed, run:
+
+```sh
+python3 e2e/fixtures/fs-context/check_dispatch_build.py
+cargo test -p bloodhound --locked --offline loader::tests::filesystem
+```
+
+The first command builds the actual BPF object incrementally and offline using
+its production debug/BTF flags, then checks that the entry-capture boundary is
+static, has five register arguments and returns a scalar. A host-target
+`cargo check` cannot catch the BPF backend's hidden-return-pointer argument
+limit. The second command checks flag placement/patching and selection using
+the embedded object. Neither command loads BPF or proves verifier pruning,
+observation coverage, startup cost or readiness deadlines; the QEMU and startup
+measurement gates remain required. The fast Python fixture suite only tests the
+ABI checker's rejection cases and source-level dispatch guards.
+
 ## Pinned producer and inputs
 
 - Producer source: [`3e1b0c8ad1b2236ac4776f2e8ba3c2ecd699f49b`](https://github.com/abyss0-dev/bloodhound/commit/3e1b0c8ad1b2236ac4776f2e8ba3c2ecd699f49b).

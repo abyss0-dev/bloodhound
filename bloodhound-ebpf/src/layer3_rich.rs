@@ -137,7 +137,7 @@ unsafe fn try_sys_enter_openat(ctx: &TracePointContext) -> Result<u32, i64> {
         CaptureStatus::Truncated => 0,
         CaptureStatus::ReadError => PATH_READ_FAILED,
     };
-    fs_capture::enter(ctx, &entry.header,
+    fs_capture::enter(ctx, EventKind::Openat as u8, &entry.header,
         fs_capture::prefix(entry.filename[0], filename_len, status as u8), -1)?;
     if OPENAT_ENTRY_MAP.insert(&pid_tgid, entry, 0).is_err() {
         crate::maps::openat_failure(OPENAT_ENTRY_SAVE_FAILED);
@@ -549,14 +549,17 @@ unsafe fn try_exit_clone(ctx: &TracePointContext) -> Result<u32, i64> {
 
 // ── Generic path-based enter/exit ────────────────────────────────────────────
 
+#[inline(always)]
 unsafe fn try_enter_path(ctx: &TracePointContext, kind: u8) -> Result<u32, i64> {
     enter_path_arg(ctx, kind, 0)
 }
 
+#[inline(always)]
 unsafe fn try_enter_at_path(ctx: &TracePointContext, kind: u8) -> Result<u32, i64> {
     enter_path_arg(ctx, kind, 1)
 }
 
+#[inline(always)]
 unsafe fn enter_path_arg(ctx: &TracePointContext, kind: u8, path_arg: usize) -> Result<u32, i64> {
     if !should_trace() { return Ok(0); }
     let pathname: u64 = ctx.read_at(16 + 8 * path_arg).map_err(|_| -1i64)?;
@@ -567,7 +570,7 @@ unsafe fn enter_path_arg(ctx: &TracePointContext, kind: u8, path_arg: usize) -> 
     entry.path1_len = path_len;
     entry.path2_len = 0;
     entry.header.capture = HeaderCapture { version: 1, primary: status as u8, secondary: 0 };
-    fs_capture::enter(ctx, &entry.header,
+    fs_capture::enter(ctx, kind, &entry.header,
         fs_capture::prefix(entry.path1[0], path_len, status as u8), -1)?;
     syscall_save(PATH_ENTRY_MAP.insert(&pid_tgid, entry, 0));
     Ok(0)
@@ -598,6 +601,7 @@ unsafe fn try_exit_path(ctx: &TracePointContext) -> Result<u32, i64> {
 #[derive(Clone, Copy)]
 struct FdData { fd: u32 }
 
+#[inline(always)]
 unsafe fn try_enter_fd(ctx: &TracePointContext, kind: u8) -> Result<u32, i64> {
     if !should_trace() { return Ok(0); }
     let fd: u64 = ctx.read_at(16).map_err(|_| -1i64)?;
@@ -610,7 +614,7 @@ unsafe fn try_enter_fd(ctx: &TracePointContext, kind: u8) -> Result<u32, i64> {
     let entry = unsafe { &mut *entry_ptr };
     entry.data_len = 0;
     entry.header = header;
-    fs_capture::enter(ctx, &entry.header, -1, -1)?;
+    fs_capture::enter(ctx, kind, &entry.header, -1, -1)?;
     let ed = FdData { fd: fd as u32 };
     core::ptr::copy_nonoverlapping(&ed as *const _ as *const u8, entry.data.as_mut_ptr(), core::mem::size_of::<FdData>());
     entry.data_len = core::mem::size_of::<FdData>() as u16;
@@ -662,6 +666,7 @@ fn two_path_args(kind: TwoPathKind) -> (usize, usize) {
     }
 }
 
+#[inline(always)]
 unsafe fn try_enter_two_path(ctx: &TracePointContext, kind: TwoPathKind) -> Result<u32, i64> {
     if !should_trace() { return Ok(0); }
     let (path1_arg, path2_arg) = two_path_args(kind);
@@ -677,7 +682,7 @@ unsafe fn try_enter_two_path(ctx: &TracePointContext, kind: TwoPathKind) -> Resu
     entry.header.capture = HeaderCapture {
         version: 1, primary: status1 as u8, secondary: status2 as u8,
     };
-    fs_capture::enter(ctx, &entry.header,
+    fs_capture::enter(ctx, kind as u8, &entry.header,
         fs_capture::prefix(entry.path1[0], path1_len, status1 as u8),
         fs_capture::prefix(entry.path2[0], path2_len, status2 as u8))?;
     syscall_save(PATH_ENTRY_MAP.insert(&pid_tgid, entry, 0));

@@ -10,8 +10,12 @@ use bloodhound_common::{fs_context::{self as fs, Anchor, Memory, Offsets, ReadFa
 
 #[no_mangle]
 pub static mut FS_OFFSETS: Offsets = Offsets { fs: [0; 15], fd: [0; 8], unique_mount_id: 0, mount_id_kind: 0, supported: 0 };
+// Keep this immutable so Aya freezes its .rodata map and the verifier can
+// prune disabled capture. S2 measured 3,954 versus 778 instructions in the
+// affected programs (e2e/fixtures/fs-context/STARTUP.md:130-135). Volatile reads
+// below preserve the enabled path until the loader patches the constant.
 #[no_mangle]
-pub static mut FS_ENABLED: u32 = 0;
+pub static FS_ENABLED: u32 = 0;
 
 #[map]
 pub static FS_ENTRY: HashMap<u64, Record> = HashMap::with_max_entries(SYSCALL_ENTRY_MAP_SIZE, BPF_F_NO_PREALLOC);
@@ -56,17 +60,39 @@ pub fn prefix(first: u8, length: u16, status: u8) -> i16 {
 
 /// Correlation is by task pointer plus exact entry timestamp/kind. The pointer
 /// survives exec de_thread; timestamp matching prevents stale pointer reuse.
+#[inline(always)]
+pub unsafe fn enter(ctx: &TracePointContext, kind: u8, header: &EventHeader, first: i16, second: i16) -> Result<(), i64> {
+    match enter_raw(ctx, kind, header, first, second) {
+        0 => Ok(()),
+        error => Err(error),
+    }
+}
+
+// Result<(), i64> adds a hidden return pointer to the LLVM ABI. Returning a
+// scalar at the non-inlined boundary keeps us within BPF's five registers.
+// Capture failures use -1 and map failures use negative helper error codes;
+// zero therefore unambiguously means success.
 #[inline(never)]
-pub unsafe fn enter(ctx: &TracePointContext, header: &EventHeader, first: i16, second: i16) -> Result<(), i64> {
-    if !enabled() || !wire::covered(header.kind) { return Ok(()); }
+unsafe fn enter_raw(ctx: &TracePointContext, kind: u8, header: &EventHeader, first: i16, second: i16) -> i64 {
+    match enter_body(ctx, kind, header, first, second) {
+        Ok(()) => 0,
+        Err(error) => error,
+    }
+}
+
+#[inline(always)]
+unsafe fn enter_body(ctx: &TracePointContext, kind: u8, header: &EventHeader, first: i16, second: i16) -> Result<(), i64> {
+    // Reading kind back from map-backed headers hides the call site's constant
+    // from the verifier, forcing every program through every filesystem arm.
+    if !enabled() || !wire::covered(kind) { return Ok(()); }
     let record = &mut *FS_TEMP.get_ptr_mut(0).ok_or(-1i64)?;
     core::ptr::write_bytes(record as *mut Record as *mut u8, 0, wire::SIZE);
-    record.kind = header.kind;
+    record.kind = kind;
     record.entry_ns = header.timestamp_ns;
     record.magic = wire::MAGIC;
     record.version = wire::VERSION;
     for i in 0..6 {
-        if i < wire::argc(header.kind) {
+        if i < wire::argc(kind) {
             record.args[i] = ctx.read_at(16 + i * 8).map_err(|_| -1i64)?;
         }
     }
@@ -80,7 +106,7 @@ pub unsafe fn enter(ctx: &TracePointContext, header: &EventHeader, first: i16, s
     record.anchors[2] = Anchor::absent(fs::UNKNOWN);
     record.anchors[3] = Anchor::absent(fs::UNKNOWN);
     let a = &record.args;
-    match E::from_u8(header.kind) {
+    match E::from_u8(kind) {
         Some(E::Execve) => record.anchors[1] = cwd,
         Some(E::Execveat) => {
             record.anchors[1] = cwd;
