@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://abyss0.dev/spec/behavior_event/fs-operation-result.schema.json",
+  "title": "Filesystem syscall result observation (stage 1)",
+  "description": "Validates stat-family args target provenance and component shape, not kernel operation binding or result-buffer atomicity.",
+  "type": "object",
+  "required": ["target", "target_source"],
+  "properties": {
+    "target": {"$ref": "fs-anchor.schema.json"},
+    "target_source": {"enum": ["syscall_result_buffer", "operation_bound_kernel", "none", "unknown"]},
+    "request_mask": {"type": "integer", "minimum": 0, "maximum": 4294967295},
+    "result_mask": {"type": "integer", "minimum": 0, "maximum": 4294967295}
+  },
+  "additionalProperties": true,
+  "allOf": [
+    {
+      "if": {"properties": {"target_source": {"const": "syscall_result_buffer"}}},
+      "then": {"properties": {"target": {"properties": {"status": {"enum": ["complete", "partial", "unavailable"]}}}}}
+    },
+    {
+      "if": {"properties": {"target_source": {"const": "none"}}},
+      "then": {"properties": {"target": {"properties": {"status": {"enum": ["unavailable", "unsupported"]}}}}}
+    },
+    {
+      "if": {"properties": {"target_source": {"const": "unknown"}}},
+      "then": {"properties": {"target": {"properties": {"status": {"const": "unknown"}}}}}
+    }
+  ]
+}
