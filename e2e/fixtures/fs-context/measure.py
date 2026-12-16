@@ -393,6 +393,12 @@ def main():
     for name in ('cold-summary', 'ladder-summary'):
         sub.add_parser(name).add_argument('results', type=Path)
     sub.add_parser('plan')
+    sub.add_parser('startup-plan')
+    sub.add_parser('startup-summary').add_argument('results', type=Path)
+    startup_parser = sub.add_parser('startup')
+    startup_parser.add_argument('output', type=Path)
+    startup_parser.add_argument('--manifest', required=True, type=Path)
+    startup_parser.add_argument('--disposable-guest', required=True, action='store_true')
     cold = sub.add_parser('cold')
     cold.add_argument('output', type=Path)
     cold.add_argument('--binary', type=Path, default=Path('/opt/bloodhound/bloodhound'))
@@ -402,7 +408,15 @@ def main():
     ladder.add_argument('--manifest', required=True, type=Path)
     ladder.add_argument('--disposable-guest', required=True, action='store_true')
     args = parser.parse_args()
-    if args.mode == 'plan':
+    if args.mode.startswith('startup'):
+        import startup
+        if args.mode == 'startup-plan':
+            print(json.dumps(startup.plan(), indent=2))
+        elif args.mode == 'startup-summary':
+            print(json.dumps(startup.summary(json.loads(args.results.read_text())), indent=2))
+        else:
+            startup.run(args.output, json.loads(args.manifest.read_text()))
+    elif args.mode == 'plan':
         print(json.dumps([t for n in RUNGS for cmd in COMMANDS
                           for t in plan(cmd, n, Path('/home/poc/fs-cost-ladder') / str(n))], indent=2))
     elif args.mode == 'cold':

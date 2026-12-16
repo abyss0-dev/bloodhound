@@ -298,6 +298,45 @@ candidate-versus-pin difference or obtain explicit owner acceptance of it.
 This adds an evidence requirement, not an invented CPU/latency budget; the
 enabled story E2E and its final drop counts remain independently required.
 
+### S2 follow-up: the disabled-candidate difference is before readiness
+
+The separate [S2 startup record](../../e2e/fixtures/fs-context/STARTUP.md)
+uses Docker-built P (`9adb59e`) and D/E (`7aad75f`), not the historical M2
+native binaries. On a standalone copy of the same M2 guest (one vCPU, 1024 MiB),
+P D E E D P ran three cycles, six trials per arm. Each trial idled five seconds
+after readiness before SIGTERM. Values below are medians; ranges, source/tooling
+and binary hashes, raw-artifact hashes and offline replay are in that record.
+
+| Arm | Startup system CPU s | Idle system CPU s | Drain system CPU s | Start-to-ready ms | SIGTERM-to-exit ms |
+| --- | --- | --- | --- | --- | --- |
+| P | .230 | .005 | .031 | 263 | 888 |
+| D (explicit disable) | 1.380 | .000 | .041 | 1,489 | 878 |
+| E (explicit enable) | 2.105 | .010 | .039 | 2,203 | 1,018 |
+
+D's extra **1.15 s startup system CPU** versus P is consistent with M2's
+1.16–1.34 s total-CPU difference; idle and drain do not explain it. Separate
+untimed strace runs show identical P/D `BPF_PROG_LOAD` counts (106) and BTF
+reads (2,992), but load syscall elapsed totals of .185 s / 1.440 s. Existing
+truncated `sys_enter_renam` and `sys_enter_symli` program names grew from 778
+to 3,954 instructions per load. This locates the additional work in startup
+loading of enlarged existing programs; it does not identify a particular
+verifier branch as the cause or justify optimization. E has 122 loads and
+2.052 s load syscall elapsed time under tracing. Traced elapsed time is not CPU
+and is not part of the timed distributions.
+
+All 18 final trials have zero drops, zero exit status and complete shutdown.
+No isolated producer interval crosses 6 s readiness or 2 s shutdown; the
+largest start-to-ready is 2.453 s (E), and largest shutdown is 1.041 s (E).
+These are not real story pipeline deadline tests. CPU snapshots lag readiness
+by 1.54–6.16 ms; proc tick and starttime precision is 10 ms. The harness
+explicitly converts proc CLOCK_BOOTTIME starttime into the readiness
+CLOCK_MONOTONIC domain, rather than mixing the clocks. G2 still needs the
+hosted/image binary-hash comparison. The phase of finding 1 is established,
+but owner acceptance of headroom and the M3 story-function/loss gates remain
+independent. No production activation is authorized.
+
+### M2 loss and evidence limits (unchanged)
+
 **A2 holds on this grid:** no enabled trial dropped at any rung for which all
 three disabled trials had zero drops. Pinned reference classification agrees
 with disabled at all three reference points, but a single reference rung does
