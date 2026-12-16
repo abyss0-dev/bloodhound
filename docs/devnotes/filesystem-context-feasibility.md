@@ -159,7 +159,7 @@ The findings index was searched for capture, kernel, fixture, and VM concerns.
 conformance. The native syscall oracle below is **not** such a capture.
 F-3 concerns clock domains; any eventual exit snapshot must use guest
 `CLOCK_MONOTONIC`, not process identity start time. F-4 concerns cleanup of
-privileged QEMU processes; no QEMU process was started in this investigation.
+privileged QEMU processes; no QEMU process was started in the initial prerequisite phase.
 
 Following Oracle First, offset-resolution tests were added first and failed to
 compile because the filesystem prerequisite model did not yet exist. The

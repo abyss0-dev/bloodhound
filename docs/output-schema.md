@@ -148,9 +148,10 @@ no `ns`). `args` carries:
       `dup`, `dup2`, `dup3`, `pread64`, `pwrite64`, `readv`, `writev`, `mmap`,
       `chroot`, `statx`, `newfstatat`, `access`, `faccessat`, `faccessat2`, `readlink`,
       `readlinkat`) plus `tier2.fcntl`. The last eight are unselected with
-      `--disable-fs-context`. `true` iff both enter and exit halves attached; for the 50 names
-      this equals `TIER2_BITMAP` registration. `fcntl` remains deliberately unregistered
-      in `TIER2_BITMAP` regardless, so non-DUPFD commands retain raw coverage.
+      `--disable-fs-context`. `true` iff both enter and exit halves attached; except
+      for `chroot`, this equals `TIER2_BITMAP` registration. `chroot` preserves its
+      existing raw record alongside the new context record. `fcntl` also remains
+      deliberately unregistered, so non-DUPFD commands retain raw coverage.
     - `tier2.sendfile`, `tier2.splice`: rich extraction for sendfile and splice; present
       only when `--enable-rich-sendfile` is passed; `true` iff both enter and exit
       halves attached.
@@ -165,7 +166,7 @@ no `ns`). `args` carries:
       (`true` if attached, `false` if failed).
   - Aggregation rules:
     - A pair is `true` only when both halves attached. A half-attached pair is `false`,
-      and for `tier2.*` keys other than `fcntl`, its syscall is not registered in
+      and for `tier2.*` keys other than `fcntl`/`chroot`, its syscall is not registered in
       `TIER2_BITMAP` (Tier 1 keeps capturing it).
     - Both halves of an optional pair are attempted even if one fails.
     - A key is **absent** when its collector was not selected by configuration (e.g.,
