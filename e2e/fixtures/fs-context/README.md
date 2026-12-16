@@ -270,6 +270,12 @@ resources, but is provisioning evidence, not a tracer-cost measurement.
   drops at a rung where all disabled repetitions have zero drops: sampled A2
   is true. Pinned zero/nonzero-loss classification agrees at the three reference
   rungs. Enabled overload loss is larger; this is not a loss-free system.
+  Disabled-candidate median tracer CPU is also **1.16–1.34 s above the pin**
+  at those reference rungs despite identical attached sets/probe counts. The
+  cause is unestablished and pinned trials were not interleaved. Matching drop
+  classification does not make the disabled candidate a cost-neutral fallback;
+  M3 must record candidate-enabled/disabled and pinned CPU or readiness latency,
+  or the owner must explicitly accept that difference before fallback use.
 - `warm-ladder.manifest.json` pins image, binaries, source archives, toolchains,
   harness, guest configuration, independent fixture counts, artifacts, failed
   preparation attempts and shutdown. `warm-ladder.user-data` is the exact
@@ -285,6 +291,12 @@ python3 e2e/fixtures/fs-context/measure.py ladder-summary \
   e2e/fixtures/fs-context/warm-ladder.results.json
 python3 -m unittest discover -s e2e/fixtures/fs-context -p test_measure.py -v
 ```
+
+This evidence PR is based on merged producer `7aad75f`, but the recorded run
+still identifies measured source `6e30258`, its actual binary hashes and the
+original private harness commit/hash. Those historical identities are not
+rewritten to the PR base. `measure.py` retains the recorded harness bytes; the
+rebase is not a new measurement or qualification of a different binary.
 
 The fixture test replays all 81 effective arms, source identities, exact daemon
 arguments, complete repetitions, zero return codes, counter arithmetic, empty

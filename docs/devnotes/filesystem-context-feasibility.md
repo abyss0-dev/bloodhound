@@ -193,13 +193,15 @@ run establishes the first zero-to-nonzero-drop rung at learner-plausible rates.
 
 ### Static ring-byte account (M1, not a live byte measurement)
 
-At Bloodhound `b6b3680b7473290eccf3670f6ce41ecaf6c0a9dd`, the shared native
-x86_64 layouts are `EventHeader = 96`, `RawSyscallPayload = 64`,
+The measured producer `6e30258b6d2978270d0ebe55be850cf071e458fa` and merged
+producer `7aad75faa659a79ae4b43e33be773cb40da0cbd1` share these native x86_64
+layouts: `EventHeader = 96`, `RawSyscallPayload = 64`,
 `PathPayload = TwoPathPayload = ExecvePayload = 8`, and `OpenatPayload = 40`
 bytes. The filesystem trailer
 is **208 bytes**: four 32-byte anchors, six u64 arguments, two u64 timestamps,
-and 16 bytes of metadata/padding. Focused layout assertions in
-`bloodhound-common/src/fs_wire.rs` fix the sizes used in this account.
+and 16 bytes of metadata/padding. This evidence change adds the focused
+integration test `bloodhound-common/tests/fs_cost_layout.rs` to check the
+sizes used in this account without modifying producer source or layouts.
 
 | Record class | Disabled BPF output bytes | Enabled BPF output bytes |
 | --- | ---: | ---: |
@@ -278,6 +280,23 @@ interval, and must not be interpreted as a steady-state acquisition CPU cost.
 | find | Not reached through 64k | Not reached through 64k | 64k: 0 / 0 / 0; .131 / .059 / .565 |
 | ls -lR | 16k | 16k | 16k: 14,582 / 15,487 / 14,875; .212 / .100 / .848 |
 | exec | 64k (4,000 iterations) | 64k (4,000 iterations) | 64k: 4,153 / 4,837 / 7,865; 4.099 / 2.133 / 2.702 |
+
+**The disabled candidate is not demonstrated to be cost-neutral versus the
+pin.** At the three reference rungs, its median tracer CPU is higher by
+**1.16 s (find), 1.19 s (ls) and 1.34 s (exec)**. The additional CPU is mainly
+system time despite identical 51-key attached sets and 99 attached probes.
+Startup, attachment and drain are included in these CPU measurements, but the
+cause of the difference has not been established. Pinned trials ran after all
+72 candidate trials, not interleaved, so trial order is a further confound.
+Agreement in zero/nonzero-drop classification must not be read as CPU or
+startup equivalence to the existing pin.
+
+For M3, record tracer CPU or readiness latency for candidate-enabled,
+candidate-disabled and pinned binaries under the same launch conditions. Before
+using a pin bump with `--disable-fs-context` as the fallback, investigate this
+candidate-versus-pin difference or obtain explicit owner acceptance of it.
+This adds an evidence requirement, not an invented CPU/latency budget; the
+enabled story E2E and its final drop counts remain independently required.
 
 **A2 holds on this grid:** no enabled trial dropped at any rung for which all
 three disabled trials had zero drops. Pinned reference classification agrees
