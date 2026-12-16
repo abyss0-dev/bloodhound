@@ -61,16 +61,18 @@ pub fn prefix(first: u8, length: u16, status: u8) -> i16 {
 /// Correlation is by task pointer plus exact entry timestamp/kind. The pointer
 /// survives exec de_thread; timestamp matching prevents stale pointer reuse.
 #[inline(never)]
-pub unsafe fn enter(ctx: &TracePointContext, header: &EventHeader, first: i16, second: i16) -> Result<(), i64> {
-    if !enabled() || !wire::covered(header.kind) { return Ok(()); }
+pub unsafe fn enter(ctx: &TracePointContext, kind: u8, header: &EventHeader, first: i16, second: i16) -> Result<(), i64> {
+    // Reading kind back from map-backed headers hides the call site's constant
+    // from the verifier, forcing every program through every filesystem arm.
+    if !enabled() || !wire::covered(kind) { return Ok(()); }
     let record = &mut *FS_TEMP.get_ptr_mut(0).ok_or(-1i64)?;
     core::ptr::write_bytes(record as *mut Record as *mut u8, 0, wire::SIZE);
-    record.kind = header.kind;
+    record.kind = kind;
     record.entry_ns = header.timestamp_ns;
     record.magic = wire::MAGIC;
     record.version = wire::VERSION;
     for i in 0..6 {
-        if i < wire::argc(header.kind) {
+        if i < wire::argc(kind) {
             record.args[i] = ctx.read_at(16 + i * 8).map_err(|_| -1i64)?;
         }
     }
@@ -84,7 +86,7 @@ pub unsafe fn enter(ctx: &TracePointContext, header: &EventHeader, first: i16, s
     record.anchors[2] = Anchor::absent(fs::UNKNOWN);
     record.anchors[3] = Anchor::absent(fs::UNKNOWN);
     let a = &record.args;
-    match E::from_u8(header.kind) {
+    match E::from_u8(kind) {
         Some(E::Execve) => record.anchors[1] = cwd,
         Some(E::Execveat) => {
             record.anchors[1] = cwd;
