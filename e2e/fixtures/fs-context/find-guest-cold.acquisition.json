@@ -1,0 +1,59 @@
+{
+  "disabled-1.ndjson": {
+    "argv_status:complete": 4,
+    "file_identity_status:complete": 12901,
+    "file_identity_status:not_attempted": 6,
+    "filename_status:complete": 12910,
+    "filename_status:read_error": 1
+  },
+  "disabled-2.ndjson": {
+    "argv_status:complete": 4,
+    "file_identity_status:complete": 10955,
+    "file_identity_status:not_attempted": 6,
+    "filename_status:complete": 10964,
+    "filename_status:read_error": 1
+  },
+  "disabled-3.ndjson": {
+    "argv_status:complete": 4,
+    "file_identity_status:complete": 10339,
+    "file_identity_status:not_attempted": 6,
+    "filename_status:complete": 10348,
+    "filename_status:read_error": 1
+  },
+  "enabled-1.ndjson": {
+    "args.base:unknown": 1,
+    "args.target.missing.mnt_id:unsupported": 25232,
+    "args.target:partial": 25232,
+    "argv_status:complete": 4,
+    "file_identity_status:complete": 12852,
+    "file_identity_status:not_attempted": 6,
+    "filename_status:complete": 12861,
+    "filename_status:read_error": 1,
+    "path_status:complete": 25234,
+    "target:operation_failed": 2
+  },
+  "enabled-2.ndjson": {
+    "args.base:unknown": 1,
+    "args.target.missing.mnt_id:unsupported": 17445,
+    "args.target:partial": 17445,
+    "argv_status:complete": 4,
+    "file_identity_status:complete": 9222,
+    "file_identity_status:not_attempted": 6,
+    "filename_status:complete": 9231,
+    "filename_status:read_error": 1,
+    "path_status:complete": 17447,
+    "target:operation_failed": 2
+  },
+  "enabled-3.ndjson": {
+    "args.base:unknown": 1,
+    "args.target.missing.mnt_id:unsupported": 16575,
+    "args.target:partial": 16575,
+    "argv_status:complete": 4,
+    "file_identity_status:complete": 8893,
+    "file_identity_status:not_attempted": 6,
+    "filename_status:complete": 8902,
+    "filename_status:read_error": 1,
+    "path_status:complete": 16577,
+    "target:operation_failed": 2
+  }
+}

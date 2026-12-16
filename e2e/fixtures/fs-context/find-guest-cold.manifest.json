@@ -1,0 +1,23 @@
+{
+  "producer_commit": "f8c1fc2771d137597611df7fd36c5fade29a0088",
+  "producer_binary_sha256": "ebdd5cca879d58feba86e97198fc8739deb4b5f0e20a6665bbe9563570600e17",
+  "build_features": ["test-fs-context-faults"],
+  "fault_environment": "Unset for every measurement run; feature-built artifact was re-built after committing and the binary SHA-256 matched exactly",
+  "measurement_script": "e2e/fixtures/fs-context/measure.py",
+  "acquisition_summary_script": "e2e/fixtures/fs-context/acquisition_stats.py",
+  "input_image_sha256": "ce8aacfc51dca2628edf87901336f21d0443bb9961d8523e727f33d76c2c77e2",
+  "kernel": "6.8.0-155-generic",
+  "btf_sha256": "34946fb571d40ed0ac0d793074ed8b2045cbab35c72667f1ebf2958ad4d2e709",
+  "vm": "Disposable QEMU/KVM, 1536 MiB, 2 vCPUs, user networking; only one guest ran heavy work",
+  "command": "find /",
+  "principal": "Synthetic audit login UID 1000, effective UID 0",
+  "baseline": "Same binary with --disable-fs-context; existing tracing remains active and the seven added stat-family collectors are disabled",
+  "order": ["disabled-1", "enabled-1", "enabled-2", "disabled-2", "disabled-3", "enabled-3"],
+  "repetitions_each": 3,
+  "ring_buffer_size": 4194304,
+  "cache_protocol": "sync then write 3 to the disposable guest's drop_caches after daemon readiness before every find. Host/backing storage caches were not flushed. Guest-cold, not guaranteed physical-disk cold.",
+  "filesystem_note": "Measured before installing gcc/linux-tools for the later regression checks. find scans the synthetic guest root, including growing capture/fixture directories; later repetitions contain a few additional measurement files. Exact event counts are not assumed equal.",
+  "summary_sha256": "12867b74903ae124ad7f541083def81e08cccb8b34344bc57852ca7d0f214a95",
+  "sanitization": "Only aggregate counters, timings, readiness and synthetic guest identities are committed. Large raw find captures remain in the disposable guest overlay; no raw filesystem paths or register contents are exported here.",
+  "limits": "Every default-buffer trial dropped records. Surviving acquisition counters do not describe lost records. No zero-loss, platform-wide overhead, kernel-independent support, atomicity or UX-budget claim. No enforcement or network configuration changes on the host."
+}

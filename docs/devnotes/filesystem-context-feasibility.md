@@ -1,14 +1,151 @@
-# Filesystem-context capture: prerequisite probe
+# Filesystem-context capture: implementation evidence and limits
 
 This records staged implementation progress, not a deployed support claim.
 The initial prerequisite commit predates the canonical contract; subsequent
 internal capture work follows abyss0
-`bbe462eef1e3caa87e8fcac7992101dd088b810d`. Production hook integration and
-readiness advertisement remain separate from the internal probe below.
-In particular, `context.fs_anchor` is not advertised merely because some BTF
-members resolve.
+`bbe462eef1e3caa87e8fcac7992101dd088b810d`. The production evidence below is
+separate from the earlier narrow probe. In particular, `context.fs_anchor` is
+not advertised merely because some BTF members resolve.
 
-## Inputs and prior evidence
+## Production integration and real guest evidence
+
+Production integration is pinned at `f8c1fc2771d137597611df7fd36c5fade29a0088`.
+It records entry cwd/root/operand bases and chdir/fchdir exit snapshots at syscall
+hooks, adds the seven native stat/access/readlink collectors, and preserves
+result-buffer provenance and request/returned-mask validity. It neither renders
+kernel paths nor enriches records from later PID lookups. A marked private
+binary trailer preserves legacy unmarked framing. Independent syscall collector
+readiness still matters: the context key alone does not promise coverage.
+
+The canonical contract's explicit partial/unsupported result components resolve
+the initial design questions below without adding resolved-object kernel hooks.
+Complete userspace result-buffer acquisition is still not an atomic or pinned
+operation target. Snapshot consistency does not validate a dirfd's lifetime.
+
+Two isolated guest kernels were exercised: cached **6.8.0-49-generic** and a fresh
+Ubuntu 24.04 cloud-image guest reporting **6.8.0-155-generic**. The latter image
+was downloaded from Story's supported public release URL and verified against
+its SHA256SUMS before boot. Its digest is
+`ce8aacfc51dca2628edf87901336f21d0443bb9961d8523e727f33d76c2c77e2`;
+BTF digest is
+`34946fb571d40ed0ac0d793074ed8b2045cbab35c72667f1ebf2958ad4d2e709`.
+The moving URL does not pin another deployment's kernel and this does not prove
+historical 6.8.0-139 support. No host BPF/configuration/network changes were made.
+Only one guest ran heavy work at a time.
+
+### Replayable producer artifacts
+
+[e2e/fixtures/fs-context/](../../e2e/fixtures/fs-context/) contains:
+
+- `native-unique.capture.ndjson`: an unmodified 51-record production capture
+  from `3e1b0c8ad1b2236ac4776f2e8ba3c2ecd699f49b`, independently checked against
+  the native C stat-family oracle. Its 70 anchors validate against the pinned
+  canonical schemas; legacy mount ID 28 is not substituted for unique ID
+  4294967325. Successful access/readlink targets are unsupported/source none.
+- `cwd-unique.capture.ndjson`: an unmodified 65-record capture from the production
+  `f8c1fc2` binary without test features. It includes successful chdir/fchdir,
+  failed signed `fchdir(-1)` (kernel return -9), and failed chdir (-2). Native
+  held-fd/statx oracles verify the exit cwd/root, including unchanged snapshots
+  after failure. Readiness, entry/exit times and run provenance remain intact.
+- Adjacent manifests pin binary/image/BTF/oracle/capture hashes. Check scripts
+  replay these small synthetic-guest fixtures without a VM. Their final drop
+  counts are zero for these captures only, not a universal promise.
+
+A verifier stack failure at initial production integration was fixed by
+borrowing sealed global offsets instead of copying 104 bytes and by separating
+fchdir from the generic fd exit path. All 115 selected probes then attached in
+both tested kernels. `production-bytecode.json` records live 6.8.0-155 program
+tags and translated/JIT sizes: statx entry/exit are 24,312/11,312 translated bytes;
+execve entry/exit are 25,552/12,000. These are byte counts, not verifier processed
+instruction counts, exact stack depths, or per-event cost measurements.
+
+### Isolated guest acceptance
+
+On 6.8.0-155, the five tests in `e2e/tests/test_fs_context.py` passed in 220.85 s
+using an explicitly feature-built test binary. The feature only permits removing
+BTF support for failure injection; normal release builds ignore that input.
+Coverage includes:
+
+- Literal `/etc` cwd plus relative hostname open, distinct dirfd/cwd, invalid
+  relative fd and absolute path ignoring an invalid fd.
+- Covered/deleted cwd, chroot entry root, logical symlink cd and a relative
+  symlink/`..` operand, cloned/bind mount identities and foreign mount-view fd.
+- Direct stat/access/readlink variants, actual libc/utility syscall choices,
+  access modes separate from flags, missing/truncated arguments, both statx
+  masks and a prefilled failed result buffer.
+- 1,000 short-lived execs; 1,000 shared-fs raced cwd opens; 250 concurrent output
+  buffer mutations and 250 descriptor close/reuse observations. Complete fd
+  samples matched one of two independently held objects on different mounts;
+  result-buffer samples retained their source and mask limitations.
+- A subsequent normal-production short/race retest (27.01 s) also verifies two
+  threads under one TGID after one unshares CLONE_FS: 100 complete samples per
+  TID identify their distinct cwd, never a process-wide cached cwd.
+- Disabled context and missing-BTF startup injection. False readiness carries no
+  mount-domain declaration and no complete anchors; normal release has no
+  environment-controlled fault facility.
+
+The burst tests use a **64 MiB** ring and observed every required record with a
+final zero drop count. A preceding 4 MiB burst run genuinely dropped 51,035
+records and retained only 650 of the 1,000 fixture execs. Enlarging the buffer is
+explicit test configuration, not a hidden default change or loss-free claim.
+
+Existing guest regressions passed: 33 path/exec/syscall/namespace/dedup tests,
+then all six readiness tests after adding the new capability to their exact
+expected key set. Four additional collection, openat-error, map-pressure and
+CPU-migration regression tests passed (43 existing regressions in total).
+Native and static musl workspace tests each passed 254 tests with one explicit
+kernel-prerequisite test ignored by default. Both offline capture replays,
+common-crate strict Clippy, Actions pin checks and diff checks passed. Whole
+Bloodhound strict Clippy still reports the four unchanged baseline findings
+listed in the initial verification boundary below; none was suppressed.
+A prior readiness failure also encountered a cleanup SSH
+timeout; it did not recur in the complete six-test rerun. No failing assertion
+was suppressed. Chroot deliberately retains entry facts only, as the canonical
+contract requires, rather than adding cwd-change history.
+
+### Three guest-cold find trials per configuration
+
+`measure.py` runs the literal `find /` three times each with context disabled and
+enabled, alternating order. Both configurations retain existing tracing and the
+**default 4 MiB ring**; disabled context also disables the seven new collectors.
+Each trial syncs and drops only the disposable guest's page/dentry/inode caches
+after attachment. Host/backing caches are not flushed. The guest has two vCPUs
+and 1,536 MiB; measurements are not a dedicated-machine or deployment guarantee.
+All six find processes and daemons returned zero.
+
+| Trial | Find wall s | Tracer user+system CPU s | Admitted records | NDJSON bytes | Ring drops |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| disabled 1 | 3.774 | 7.568 | 227,174 | 149,828,598 | 109,992 |
+| enabled 1 | 5.138 | 8.830 | 235,530 | 168,614,740 | 101,640 |
+| enabled 2 | 4.877 | 9.336 | 186,648 | 132,250,411 | 150,522 |
+| disabled 2 | 4.444 | 8.555 | 200,315 | 132,211,935 | 136,853 |
+| disabled 3 | 4.839 | 9.275 | 189,771 | 125,242,820 | 147,398 |
+| enabled 3 | 5.242 | 10.822 | 180,848 | 127,979,647 | 156,323 |
+
+Median find wall time was 4.444 s disabled versus 5.138 s enabled (about +15.6%).
+Different loss rates mean surviving byte/record totals cannot establish full
+workload volume or a loss-free cost ratio. Every trial had ring loss, including
+the baseline; final heartbeats explicitly marked the run prefix incomplete.
+No separate collection failure counter increments were observed.
+
+Retained enabled records had complete cwd/root snapshots. Each enabled run had
+one unavailable captured pathname and unknown base, explicitly preserved. Two
+failed operations per run emitted unavailable targets. The 25,232 / 17,445 /
+16,575 partial targets were newfstatat's unsupported mount component, not
+silently completed identities. These counters describe retained records only,
+not lost records. `find-guest-cold.results.json`, `.acquisition.json` and the
+manifest retain aggregate data and exact hashes without exporting raw find
+paths. The feature-built binary was rebuilt after committing and its measured
+SHA-256 matched exactly.
+
+**No production UX budget or zero-drop acceptance is established.** The default
+buffer is demonstrably insufficient for this full-root burst on this VM, even
+without the new context. Independent review must consider this measured cost;
+there is no invented threshold that converts it into a platform-wide guarantee.
+Consumer normalization, active observations, Runtime policy/export, independent
+review and deployment qualification remain separate gates.
+
+## Initial prerequisite inputs and prior evidence
 
 The starting Bloodhound revision is
 `72f1d6c3046a5d2ee06c2c318a1a7af2a3b821d4`. The architecture proposal is

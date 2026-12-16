@@ -61,6 +61,21 @@ zero drop count for this small capture. No identities/timestamps were replaced
 and no stream records were removed. This proves neither downstream normalization
 nor universal losslessness.
 
-## Remaining acceptance for the original native capture
+## Full producer verification and measurements
 
-This capture does not cover the full mount/chroot/deleted-cwd matrix, 1,000 execs, production shared-fs races, absent-BTF startup injection, or three cold `find /` measurements. It establishes no production overhead/UX budget, universal kernel support, CI result or independent review. Expanded guest tests currently in the worktree remain work in progress and are not evidence for these gates.
+The expanded five-test isolated-guest suite now passes, including missing-BTF
+startup injection, mount/chroot/deleted-cwd oracles, 1,000 execs and shared-fs,
+output-buffer and descriptor races. See the current
+[development note](../../../docs/devnotes/filesystem-context-feasibility.md)
+for the exact evidence boundary, 64 MiB burst-test configuration and regressions.
+
+`find-guest-cold.results.json`, `.acquisition.json` and `.manifest.json` retain
+six aggregate trials (three each enabled/disabled) using the default 4 MiB ring.
+**Every trial dropped records**, including the baseline. No zero-loss or UX
+budget is established. `production-bytecode.json` records selected live program
+sizes, not per-event CPU cost or exact stack depths. These aggregates do not
+export the raw find paths.
+
+## Evidence boundary of the original native capture
+
+This capture does not cover the full mount/chroot/deleted-cwd matrix, 1,000 execs, production shared-fs races, absent-BTF startup injection, or three cold `find /` measurements. It establishes no production overhead/UX budget, universal kernel support, CI result or independent review. The expanded guest suite and aggregate measurements are separate evidence described above; this small native capture alone does not establish those gates.

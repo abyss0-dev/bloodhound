@@ -135,13 +135,20 @@ no `ns`). `args` carries:
     in an emitted ready record (failure aborts startup).
   - Optional keys:
     - `exec.execveat`: `true` iff both enter and exit halves attached.
-    - `tier2.<name>`: 42 compiled Tier 2 names (`openat`, `read`, `write`, `connect`,
+    - `context.fs_anchor`: selected by default; true only with resolved cwd/root/fd
+      prerequisites, consistency checks and verified unique/legacy statx mount-ID
+      support. Failed prerequisites produce false; `--disable-fs-context` leaves
+      the key absent. True also declares `args.fs_anchor.mount_id_kind` as
+      `unique` or `legacy`. This is independent of per-syscall attach availability.
+    - `tier2.<name>`: 50 compiled Tier 2 names (`openat`, `read`, `write`, `connect`,
       `bind`, `listen`, `socket`, `clone`, `clone3`, `chdir`, `fchdir`, `unlink`,
       `unlinkat`, `rename`, `renameat2`, `mkdir`, `mkdirat`, `rmdir`, `symlink`,
       `symlinkat`, `link`, `linkat`, `chmod`, `fchmod`, `fchmodat`, `chown`, `fchown`,
       `fchownat`, `truncate`, `ftruncate`, `mount`, `umount2`, `sendto`, `recvfrom`,
-      `dup`, `dup2`, `dup3`, `pread64`, `pwrite64`, `readv`, `writev`, `mmap`) plus
-      `tier2.fcntl`. `true` iff both enter and exit halves attached; for the 42 names
+      `dup`, `dup2`, `dup3`, `pread64`, `pwrite64`, `readv`, `writev`, `mmap`,
+      `chroot`, `statx`, `newfstatat`, `access`, `faccessat`, `faccessat2`, `readlink`,
+      `readlinkat`) plus `tier2.fcntl`. The last eight are unselected with
+      `--disable-fs-context`. `true` iff both enter and exit halves attached; for the 50 names
       this equals `TIER2_BITMAP` registration. `fcntl` remains deliberately unregistered
       in `TIER2_BITMAP` regardless, so non-DUPFD commands retain raw coverage.
     - `tier2.sendfile`, `tier2.splice`: rich extraction for sendfile and splice; present
@@ -408,8 +415,8 @@ always be detected. See [measurement and limits](development/filesystem-observat
 `DIAGNOSTIC/openat.collection` reports detected pre-ring-buffer loss with
 `reason_code`, `failure_count_delta`, `failure_count_total`, `scope: openat`,
 `sampling: userspace_poll`, and `run_prefix_incomplete: true`. Reasons are
-`entry_capture_failed`, `entry_save_failed`, `exit_capture_failed`, and
-`invocation_interrupted`. Counter-read failure has reason `counter_read_failed`
+`entry_capture_failed`, `entry_save_failed`, `exit_capture_failed`,
+`invocation_interrupted`, and `entry_cleanup_failed`. Counter-read failure has reason `counter_read_failed`
 and null counts, never a fabricated zero. Counts are polled once per second and
 once after kernel production stops during graceful shutdown. Their timestamps
 describe the poll, not a missing operation, and do not identify affected actors.
@@ -538,9 +545,10 @@ layout contract is defined in
 The events covered by this rule, verified from `bloodhound/src/deserializer.rs`,
 are every path-bearing syscall event other than `openat` and `exec`:
 
-- **Single-path syscalls** (12 events, reporting `args.filename`):
+- **Single-path syscalls** (20 events, reporting `args.filename`):
   `chdir`, `unlink`, `unlinkat`, `mkdir`, `mkdirat`, `rmdir`, `chmod`,
-  `fchmodat`, `chown`, `fchownat`, `truncate`, `umount2`.
+  `fchmodat`, `chown`, `fchownat`, `truncate`, `umount2`, `chroot`, `statx`,
+  `newfstatat`, `access`, `faccessat`, `faccessat2`, `readlink`, `readlinkat`.
 - **Two-path syscalls** (7 events, reporting `args.oldpath` and `args.newpath`):
   `rename`, `renameat2`, `symlink`, `symlinkat`, `link`, `linkat`, `mount`.
 
@@ -601,6 +609,52 @@ For version 1 records, the deserializer strictly validates that `path_len`
 payload length. Any record with inconsistent lengths, unknown status codes, or a
 non-zero secondary byte on a single-path event is rejected via the
 `DIAGNOSTIC/stream.health` deserialization rejection path.
+
+### Hook-time filesystem context
+
+The additive contract is pinned to
+[abyss0 filesystem-context at bbe462e](https://github.com/abyss0-dev/abyss0/blob/bbe462eef1e3caa87e8fcac7992101dd088b810d/docs/spec/tracer/filesystem-context.md).
+Anchor and result schemas are vendored with hashes in
+[e2e/fixtures/fs-context/](../e2e/fixtures/fs-context/), alongside replayable real
+synthetic-guest captures and independent native oracles.
+
+With context selected, fields are placed as follows:
+
+- Exec: `args.fs_at_entry.{cwd,root}`; execveat also has `.base` and dirfd/flags.
+- Single-path calls: `args.base` and `root_at_entry`; two-path calls use `base1`
+  and `base2`. Absolute paths use entry root, relative paths use cwd or the
+  supplied descriptor. Symlink contents and mount-source strings do not become
+  resolved path operands.
+- Chdir/fchdir: `args.fs_at_exit.{cwd,root}` plus `exit_timestamp_ns`, including
+  failed calls. Fchdir retains signed `args.fd`. Chroot has entry facts only.
+- Statx/newfstatat/access/faccessat/faccessat2/readlink/readlinkat: entry base/root,
+  exit `target`, `target_source`, `exit_timestamp_ns`; access modes are distinct
+  from resolution flags. Native faccessat has no flags argument; non-at calls
+  have no fabricated dirfd. Statx retains request and readable result masks.
+
+Entry time remains `header.timestamp` (guest monotonic nanoseconds). Exit time
+is not an atomic snapshot with entry. An anchor status is complete, partial,
+unavailable, unsupported, changed or unknown. Complete needs all four of
+`dev_major`, `dev_minor`, `ino`, `mnt_id`; partial explicitly names missing
+components. Whole-anchor failure/change/unknown contains no identity numbers.
+The mount-ID kind declared at readiness is fixed for the run; unique and legacy
+IDs are never substituted or compared across kinds/runs/boots.
+
+Stat targets come only from successful user result-buffer reads and retain
+`target_source = syscall_result_buffer`, not an operation-bound/atomic guarantee.
+Statx components require matching requested/returned masks. Newfstatat has no
+mount result and is partial. Successful access/readlink has no target identity:
+unsupported/source none. Failed calls have unavailable/source none; stale result
+memory is never promoted to success. Existing openat identity semantics do not
+gain mount identity or a lifetime guarantee. No late `/proc` repair or kernel path
+rendering is performed and `proc.cwd` stays retired.
+
+`--disable-fs-context` retains old collectors/facts and unmarked binary framing.
+The private binary trailer has an explicit marker/version and is validated
+before legacy path decoding; it is not the consumer-facing contract.
+See [guest evidence and measured losses](devnotes/filesystem-context-feasibility.md)
+before treating this capability as a support/performance guarantee. Every default
+4 MiB full-root find trial dropped records, including the disabled baseline.
 
 ### TTY event acquisition status (capture version 1)
 

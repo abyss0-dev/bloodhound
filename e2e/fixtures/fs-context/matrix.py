@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 
 libc = ctypes.CDLL(None, use_errno=True)
 libc.syscall.restype = ctypes.c_long
@@ -80,7 +81,36 @@ if mode == "race":
     finally:
         stop.set()
         worker.join()
-    emit("race", known=known)
+    # Same TGID, independently unshared fs_structs: a thread-group cwd cache
+    # would be incorrect even when every acquisition itself is complete.
+    ready, go = threading.Event(), threading.Event()
+    errors = []
+
+    def independent():
+        try:
+            assert libc.unshare(0x200) == 0, ctypes.get_errno()
+            os.chdir(directories[1])
+            ready.set()
+            assert go.wait(5)
+            for _ in range(100):
+                os.close(opened("."))
+        except BaseException as error:
+            errors.append(repr(error))
+        finally:
+            ready.set()
+
+    worker = threading.Thread(target=independent)
+    worker.start()
+    assert ready.wait(5) and not errors, errors
+    os.chdir(directories[0])
+    phase_start = time.monotonic_ns()
+    go.set()
+    for _ in range(100):
+        os.close(opened("."))
+    worker.join(5)
+    assert not worker.is_alive() and not errors, errors
+    emit("race", known=known, independent_since_ns=phase_start,
+         main_tid=threading.get_native_id(), worker_tid=worker.native_id)
     sys.exit(0)
 
 if mode in {"buffers", "fd_race"}:

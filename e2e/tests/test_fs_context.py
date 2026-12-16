@@ -229,6 +229,12 @@ def test_short_lived_exec_and_shared_fs_race(foreground_bloodhound, ssh_cmd, wai
             assert event["args"]["root_at_entry"] == {"status": "changed"}
         else:
             assert base["status"] in {"unavailable", "partial"}
+    independent = [e for e in observed if e["header"]["timestamp"] >= race["independent_since_ns"]]
+    for tid, expected in [(race["main_tid"], race["known"][0]), (race["worker_tid"], race["known"][1])]:
+        samples = [e for e in independent if e["header"]["tid"] == tid]
+        assert len(samples) == 100
+        for event in samples:
+            check_anchor(event["args"]["base"], expected)
 
 
 def test_buffer_mutation_and_dirfd_close_reuse(foreground_bloodhound, ssh_cmd, wait_until):
