@@ -1,0 +1,23 @@
+#cloud-config
+hostname: bh-m2-disposable
+manage_etc_hosts: true
+disable_root: false
+ssh_pwauth: true
+users:
+  - name: root
+    lock_passwd: false
+chpasswd:
+  expire: false
+  users:
+    - name: root
+      password: root
+      type: text
+write_files:
+  - path: /etc/ssh/sshd_config.d/99-bh-fixture.conf
+    permissions: '0644'
+    content: |
+      PermitRootLogin yes
+      PasswordAuthentication yes
+runcmd:
+  - [sh, -c, 'if id ubuntu >/dev/null 2>&1; then userdel -r ubuntu; fi; useradd -m -u 1000 -s /bin/bash poc']
+  - [sh, -c, 'mkdir -p /opt/bloodhound; systemctl restart ssh']

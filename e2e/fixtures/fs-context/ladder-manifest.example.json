@@ -1,0 +1,15 @@
+{
+  "spec_commit": "bbe462eef1e3caa87e8fcac7992101dd088b810d",
+  "image_sha256": "ce8aacfc51dca2628edf87901336f21d0443bb9961d8523e727f33d76c2c77e2",
+  "qemu_resources": ["-smp", "1", "-m", "1024"],
+  "candidate": {
+    "path": "/opt/bloodhound/candidate",
+    "source_commit": "6e30258b6d2978270d0ebe55be850cf071e458fa",
+    "sha256": "REPLACE_WITH_VERIFIED_BINARY_SHA256"
+  },
+  "pinned": {
+    "path": "/opt/bloodhound/pinned",
+    "source_commit": "9adb59ef57b1e95cf391c949075b0efee73d588c",
+    "sha256": "REPLACE_WITH_VERIFIED_PINNED_BINARY_SHA256"
+  }
+}
