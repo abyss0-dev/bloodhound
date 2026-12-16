@@ -107,8 +107,8 @@ mod tests {
                     assert!(args["attached"].get("context.fs_anchor").is_none());
                 }
                 assert_eq!(args.get("fs_anchor").is_some(), selected && domain.is_some());
-                if selected && domain.is_some() {
-                    assert_eq!(args["fs_anchor"]["mount_id_kind"], domain.unwrap());
+                if let (true, Some(domain)) = (selected, domain) {
+                    assert_eq!(args["fs_anchor"]["mount_id_kind"], domain);
                 }
             }
         }

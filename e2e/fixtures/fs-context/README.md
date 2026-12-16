@@ -38,6 +38,29 @@ The existing JSON envelope is unchanged: event name is `event.name`, syscall res
 
 The internal binary extension is described by `bloodhound-common/src/fs_wire.rs`. Its explicit header marker prevents legacy argument bytes from being interpreted as filesystem context; legacy unmarked records retain their old framing. Consumers should use the pinned NDJSON contract rather than depend on this private binary extension.
 
-## Remaining acceptance
+## Real chdir/fchdir handoff
+
+`cwd-unique.capture.ndjson` adds an unmodified 65-record capture from production
+commit `f8c1fc2771d137597611df7fd36c5fade29a0088`, with no test features. Its
+`cwd-unique.manifest.json` pins the binaries, kernel/BTF/image and capture hashes.
+`cwd-unique.oracle.ndjson` contains independent held-fd/native-statx observations
+from `e2e/fixtures/fs_context_cwd.c`. The four operations are successful chdir,
+successful fchdir, failed fchdir(-1), and failed chdir. The failed fchdir retains
+signed `args.fd = -1`, kernel `return_code = -9`, and its unchanged complete exit
+cwd/root. The oracle's libc syscall interface instead returns -1/errno 9.
+
+```sh
+python3 e2e/fixtures/fs-context/check_cwd_capture.py \
+  e2e/fixtures/fs-context/cwd-unique.capture.ndjson \
+  e2e/fixtures/fs-context/cwd-unique.oracle.ndjson
+```
+
+The replay checks readiness, exact exit identities, signed descriptor, return
+values, labelled entry/exit times, unchanged snapshots after failure and final
+zero drop count for this small capture. No identities/timestamps were replaced
+and no stream records were removed. This proves neither downstream normalization
+nor universal losslessness.
+
+## Remaining acceptance for the original native capture
 
 This capture does not cover the full mount/chroot/deleted-cwd matrix, 1,000 execs, production shared-fs races, absent-BTF startup injection, or three cold `find /` measurements. It establishes no production overhead/UX budget, universal kernel support, CI result or independent review. Expanded guest tests currently in the worktree remain work in progress and are not evidence for these gates.
