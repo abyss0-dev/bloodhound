@@ -489,6 +489,37 @@ mod tests {
     use super::*;
 
     #[test]
+    fn filesystem_flag_is_patchable_in_readonly_object_data() {
+        // Parse the actual embedded object without loading BPF on the host.
+        let bytes = aya::include_bytes_aligned!(concat!(
+            env!("OUT_DIR"),
+            "/bloodhound-ebpf/bpfel-unknown-none/release/bloodhound-ebpf"
+        ));
+        let mut object = aya_obj::Object::parse(bytes).unwrap();
+        let initial = object.clone();
+        let enabled = 1u32.to_le_bytes();
+        object.patch_map_data(std::collections::HashMap::from([
+            ("FS_ENABLED", (enabled.as_slice(), true)),
+        ])).unwrap();
+        let changed: Vec<_> = object.maps.iter().filter(|(name, map)| {
+            map.data() != initial.maps[*name].data()
+        }).collect();
+        assert_eq!(changed.len(), 1, "the flag must change exactly one data map");
+        assert!(changed[0].0.starts_with(".rodata"), "flag map: {}", changed[0].0);
+        assert_ne!(changed[0].1.map_flags() & aya_obj::generated::BPF_F_RDONLY_PROG, 0, "BPF_F_RDONLY_PROG is required");
+        let disabled = 0u32.to_le_bytes();
+        object.patch_map_data(std::collections::HashMap::from([
+            ("FS_ENABLED", (disabled.as_slice(), true)),
+        ])).unwrap();
+        for (name, map) in &object.maps {
+            assert_eq!(map.data(), initial.maps[name].data(), "{name}");
+        }
+        assert!(object.patch_map_data(std::collections::HashMap::from([
+            ("FS_ENABLED_typo", (disabled.as_slice(), true)),
+        ])).is_err(), "the loader must not silently accept a missing flag");
+    }
+
+    #[test]
     fn filesystem_selection_preserves_legacy_defaults_and_is_explicit() {
         use clap::Parser;
         let fs_names = ["chroot", "statx", "newfstatat", "access", "faccessat",

@@ -10,8 +10,12 @@ use bloodhound_common::{fs_context::{self as fs, Anchor, Memory, Offsets, ReadFa
 
 #[no_mangle]
 pub static mut FS_OFFSETS: Offsets = Offsets { fs: [0; 15], fd: [0; 8], unique_mount_id: 0, mount_id_kind: 0, supported: 0 };
+// Keep this immutable so Aya freezes its .rodata map and the verifier can
+// prune disabled capture. S2 measured 1.242 s of disabled enter-program loads
+// versus 0.153 s on the pin (e2e/fixtures/fs-context/STARTUP.md). Volatile reads
+// below preserve the enabled path until the loader patches the constant.
 #[no_mangle]
-pub static mut FS_ENABLED: u32 = 0;
+pub static FS_ENABLED: u32 = 0;
 
 #[map]
 pub static FS_ENTRY: HashMap<u64, Record> = HashMap::with_max_entries(SYSCALL_ENTRY_MAP_SIZE, BPF_F_NO_PREALLOC);
