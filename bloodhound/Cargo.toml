@@ -4,6 +4,10 @@ version = "0.1.0"
 edition = "2021"
 license.workspace = true
 
+[features]
+# Disposable-guest acceptance only; normal release builds ignore fault inputs.
+test-fs-context-faults = []
+
 [dependencies]
 aya = { version = "0.13", features = ["async_tokio"] }
 aya-log = "0.2"

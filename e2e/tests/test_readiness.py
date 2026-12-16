@@ -6,7 +6,7 @@ import uuid
 import pytest
 
 REQUIRED = {"lifecycle", "signal", "exec.execve", "raw_syscalls"}
-NON_TIER2_KEYS = REQUIRED | {"exec.execveat", "tty.write", "tty.read", "tty.read_ret"}
+NON_TIER2_KEYS = REQUIRED | {"exec.execveat", "tty.write", "tty.read", "tty.read_ret", "context.fs_anchor"}
 
 
 def assert_attached_matches_loader(daemon, attached):
@@ -21,6 +21,7 @@ def assert_attached_matches_loader(daemon, attached):
     assert tier2
     assert all(attached[key] is True for key in tier2), daemon.stderr()
     assert set(attached) - tier2 == NON_TIER2_KEYS
+    assert attached["context.fs_anchor"] is True
 
 
 def tc_state(ssh_cmd):

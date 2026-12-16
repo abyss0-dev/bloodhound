@@ -3,7 +3,7 @@
 OUT ?= /opt/bloodhound/usdt-fixtures
 CFLAGS := -O2 -fno-pie -no-pie -Wall -Wextra
 
-all: $(OUT)/training-shell-v3 $(OUT)/training-shell-v3-unreadable $(OUT)/training-shell-v3-build-id-mismatch $(OUT)/training-shell-v3-no-probe $(OUT)/training-shell-v3-wrong-abi $(OUT)/training-shell-v3-semaphore $(OUT)/training-shell-v3-multi $(OUT)/training-shell-v3-unsupported-architecture $(OUT)/training-peer-v1
+all: $(OUT)/training-shell-v3 $(OUT)/training-shell-v3-unreadable $(OUT)/training-shell-v3-build-id-mismatch $(OUT)/training-shell-v3-no-probe $(OUT)/training-shell-v3-wrong-abi $(OUT)/training-shell-v3-semaphore $(OUT)/training-shell-v3-multi $(OUT)/training-shell-v3-unsupported-architecture $(OUT)/training-peer-v1 $(OUT)/fs-context-probe $(OUT)/fs-context-cwd
 
 $(OUT):
 	mkdir -p $@
@@ -36,5 +36,11 @@ $(OUT)/training-shell-v3-unsupported-architecture: $(OUT)/training-shell-v3 | $(
 $(OUT)/training-peer-v1: training-peer-v1.c | $(OUT)
 	$(CC) $(CFLAGS) -static -Wl,--build-id=0x44556677889900aabbccddeeff00112233445566 -o $@ $<
 
+$(OUT)/fs-context-probe: fs_context_probe.c | $(OUT)
+	$(CC) $(CFLAGS) -std=c11 -Werror -static -o $@ $<
+
+$(OUT)/fs-context-cwd: fs_context_cwd.c | $(OUT)
+	$(CC) $(CFLAGS) -std=c11 -Werror -static -o $@ $<
+
 clean:
-	rm -f $(OUT)/training-shell-v3 $(OUT)/training-shell-v3-unreadable $(OUT)/training-shell-v3-build-id-mismatch $(OUT)/training-shell-v3-no-probe $(OUT)/training-shell-v3-wrong-abi $(OUT)/training-shell-v3-semaphore $(OUT)/training-shell-v3-multi $(OUT)/training-shell-v3-unsupported-architecture $(OUT)/training-peer-v1
+	rm -f $(OUT)/training-shell-v3 $(OUT)/training-shell-v3-unreadable $(OUT)/training-shell-v3-build-id-mismatch $(OUT)/training-shell-v3-no-probe $(OUT)/training-shell-v3-wrong-abi $(OUT)/training-shell-v3-semaphore $(OUT)/training-shell-v3-multi $(OUT)/training-shell-v3-unsupported-architecture $(OUT)/training-peer-v1 $(OUT)/fs-context-probe $(OUT)/fs-context-cwd

@@ -96,6 +96,11 @@ impl NamespaceOffsets {
 /// silently merge unrelated processes after PID reuse.
 pub fn resolve() -> Result<TaskStructOffsets> {
     let offsets = read_and_parse(SYS_BTF)?;
+    // Test-only injection removes support; it can never supply guessed offsets.
+    #[cfg(feature = "test-fs-context-faults")]
+    let offsets = if std::env::var("BLOODHOUND_TEST_FS_BTF_MISSING").as_deref() == Ok("1") {
+        TaskStructOffsets { filesystem: None, ..offsets }
+    } else { offsets };
     info!("Resolved process lifecycle offsets from {SYS_BTF}: {offsets:?}");
     if offsets.fd_ident.is_none() {
         warn!("BTF fd identity fields unavailable: openat/mmap dev/ino validity bits remain clear");

@@ -169,7 +169,11 @@ pub fn attach(args: &mut Option<Value>, record: &Record) {
             out.insert("fs_at_entry".into(), entry);
             return;
         }
-        Some(E::Fchdir) => {}
+        Some(E::Fchdir) => {
+            // FdPayload keeps its historical u32 layout; the context contract
+            // retains the syscall's signed descriptor, including invalid -1.
+            out.insert("fd".into(), json!(a[0] as i32));
+        }
         Some(
             E::Rename | E::Renameat2 | E::Symlink | E::Symlinkat | E::Link | E::Linkat | E::Mount,
         ) => {
@@ -417,6 +421,18 @@ mod tests {
         assert!(crate::deserializer::deserialize(&bytes).is_err());
         bytes.truncate(legacy);
         assert!(crate::deserializer::deserialize(&bytes).is_ok());
+    }
+
+    #[test]
+    fn fchdir_retains_a_negative_descriptor_without_changing_the_legacy_layout() {
+        let record = Record {
+            kind: E::Fchdir as u8,
+            args: [u32::MAX as u64, 0, 0, 0, 0, 0],
+            ..Record::default()
+        };
+        let mut args = Some(json!({"fd": u32::MAX}));
+        attach(&mut args, &record);
+        assert_eq!(args.unwrap()["fd"], -1);
     }
 
     #[test]

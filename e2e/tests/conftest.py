@@ -16,6 +16,8 @@ def pytest_addoption(parser):
     parser.addoption("--ssh-host", default="localhost", help="SSH host for VM")
     parser.addoption("--ssh-user", default="testuser", help="SSH user")
     parser.addoption("--ssh-pass", default="testpass", help="SSH password")
+    parser.addoption("--fs-context-fault-build", action="store_true",
+                     help="Guest binary includes test-fs-context-faults")
     parser.addoption(
         "--bloodhound-output",
         default="/var/log/bloodhound.ndjson",
@@ -113,7 +115,7 @@ def foreground_bloodhound(
     """Run a standalone daemon with isolated output; always restore the service."""
 
     @contextmanager
-    def run(*args):
+    def run(*args, environment=None):
         process = None
         remote_dir = None
         stdout_path = tmp_path / "foreground.ndjson"
@@ -124,7 +126,8 @@ def foreground_bloodhound(
             created = ssh_cmd("mktemp -d /tmp/bloodhound-foreground.XXXXXX", user="root")
             assert created.returncode == 0, created.stderr
             remote_dir = shlex.quote(created.stdout.strip())
-            command = shlex.join(["/opt/bloodhound/bloodhound", "--uid", "1000", *args])
+            prefix = ["env", *(f"{key}={value}" for key, value in environment.items())] if environment else []
+            command = shlex.join([*prefix, "/opt/bloodhound/bloodhound", "--uid", "1000", *args])
             with stdout_path.open("w") as stdout, stderr_path.open("w") as stderr:
                 process = subprocess.Popen(
                     [
