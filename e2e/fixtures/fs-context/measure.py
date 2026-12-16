@@ -256,6 +256,7 @@ def run_trial(output, trial, config, guest_cold=False):
                 child = subprocess.Popen(trial['argv'], stdout=subprocess.DEVNULL, stderr=errors,
                                          preexec_fn=root_principal if guest_cold else principal,
                                          start_new_session=True,
+                                         cwd='/' if guest_cold else pwd.getpwuid(1000).pw_dir,
                                          env={'PATH': '/usr/bin:/bin', 'LC_ALL': 'C',
                                               'HOME': pwd.getpwuid(1000).pw_dir})
                 command_usage = wait_child(child)
@@ -340,14 +341,19 @@ def make_tree(tree, rung):
         os.chown(path, 1000, 1000)
 
 
-def warm(argv):
-    child = subprocess.Popen(argv, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                             preexec_fn=principal, start_new_session=True,
-                             env={'PATH': '/usr/bin:/bin', 'LC_ALL': 'C'})
-    try:
-        require(wait_child(child)['return_code'] == 0, 'untraced warmup failed')
-    finally:
-        stop(child)
+def warm(argv, stderr_path):
+    # A root-owned inherited cwd makes GNU find's cwd restoration fail after
+    # dropping privileges, even when the tree itself is fully accessible.
+    with stderr_path.open('w') as errors:
+        child = subprocess.Popen(argv, stdout=subprocess.DEVNULL, stderr=errors,
+                                 preexec_fn=principal, start_new_session=True,
+                                 cwd=pwd.getpwuid(1000).pw_dir,
+                                 env={'PATH': '/usr/bin:/bin', 'LC_ALL': 'C'})
+        try:
+            require(wait_child(child)['return_code'] == 0,
+                    f'untraced warmup failed; see {stderr_path}')
+        finally:
+            stop(child)
 
 
 def run_ladder(output, config):
@@ -361,7 +367,8 @@ def run_ladder(output, config):
 
     def record(trial):
         # Warm with NO tracer before every arm, not just the first trial.
-        warm(trial['argv'])
+        label = f"{trial['command']}-{trial['rung']}-{trial['arm']}-{trial['repetition']}"
+        warm(trial['argv'], output / (label + '.warm.stderr'))
         trials.append(run_trial(output, trial, config))
         write_json(output / 'results.json', dict(metadata=metadata, trials=trials))
 

@@ -3,6 +3,8 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
+from types import SimpleNamespace
 
 import measure
 
@@ -86,6 +88,18 @@ class MeasurementTests(unittest.TestCase):
         self.assertEqual(measure.daemon_args('disabled', config)[-1], '--disable-fs-context')
         self.assertEqual(measure.daemon_args('pinned', config),
                          ['/pinned', '--uid', '1000', '--ring-buffer-size', '4194304'])
+
+    def test_warmup_uses_principal_home_and_preserves_stderr(self):
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(measure.pwd, 'getpwuid', return_value=SimpleNamespace(pw_dir='/home/poc')), \
+                mock.patch.object(measure.subprocess, 'Popen') as spawn, \
+                mock.patch.object(measure, 'wait_child', return_value={'return_code': 0}), \
+                mock.patch.object(measure, 'stop'):
+            errors = Path(tmp) / 'warm.stderr'
+            measure.warm(['/usr/bin/find', '/home/poc/tree'], errors)
+            self.assertEqual(spawn.call_args.kwargs['cwd'], '/home/poc')
+            self.assertIsNot(spawn.call_args.kwargs['stderr'], measure.subprocess.DEVNULL)
+            self.assertTrue(errors.exists())
 
     def test_stream_requires_ready_and_final_heartbeat_and_sums_emitted(self):
         events = [dict(event={'name': 'bloodhound_ready'}, args={}),
