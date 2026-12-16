@@ -2,6 +2,24 @@
 
 This directory contains a small **real production-daemon capture**, its independent native-C oracle, and copies of the canonical anchor/result schemas. It is an interim wire handoff, **not** evidence that the complete acceptance matrix or release gates passed.
 
+## Current selection and evidence boundary
+
+New runs must pass `--enable-fs-context` to select the context and the eight
+additional rich collectors (seven stat/access/readlink collectors plus chroot).
+The default and `--disable-fs-context` preserve legacy selection and unmarked
+framing; specifying both flags is an error. The guest tests explicitly select
+the enabled mode and cover both legacy modes.
+
+The artifacts below are unchanged historical evidence from their pinned
+binaries, before the opt-in switch and the fchownat fifth-argument fix. Rerun
+the producer guest suite on the fixed binary before claiming it was verified
+there. Production-shaped paired loss measurements (M2) and enabled story E2E
+qualification (M3) remain pending; merging alone must not enable story images.
+`measure.py` now explicitly selects both arms. To repeat the historical T13
+experiment, copy it into the disposable QEMU guest and run as root:
+`python3 measure.py /root/bh-fs-measure` (a new output directory). This remains
+the guest-cold overload experiment, not the production-shaped M2 ladder.
+
 ## Pinned producer and inputs
 
 - Producer source: [`3e1b0c8ad1b2236ac4776f2e8ba3c2ecd699f49b`](https://github.com/abyss0-dev/bloodhound/commit/3e1b0c8ad1b2236ac4776f2e8ba3c2ecd699f49b).

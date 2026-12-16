@@ -69,7 +69,7 @@ pub fn load_and_attach(
     let tty_offsets = offsets.tty.unwrap_or([0; 3]);
     let tty_supported = u32::from(offsets.tty.is_some());
     let fs_offsets = crate::fs_context::kernel_offsets(&offsets);
-    let fs_enabled = u32::from(!args.disable_fs_context);
+    let fs_enabled = u32::from(args.enable_fs_context);
     report.record_fs_context(fs_enabled != 0, crate::fs_context::domain_name(&fs_offsets));
     let mut bpf = EbpfLoader::new()
         .set_global("FS_OFFSETS", &fs_offsets, true)
@@ -155,12 +155,7 @@ pub fn load_and_attach(
     })?;
 
     info!("Attaching Layer 3 Tier 2: rich syscalls...");
-    let selected_tier2: Vec<_> = TIER2
-        .iter()
-        .filter(|syscall| !args.disable_fs_context || !matches!(syscall.nr,
-            NR_STATX | NR_NEWFSTATAT | NR_ACCESS | NR_FACCESSAT | NR_FACCESSAT2 | NR_READLINK | NR_READLINKAT | NR_CHROOT))
-        .filter(|syscall| syscall.dedup != Dedup::OptIn || args.enable_rich_sendfile)
-        .collect();
+    let selected_tier2: Vec<_> = selected_tier2(args).collect();
     // Report the plan independently of attachment outcomes so readiness can be
     // checked for missing keys without maintaining another syscall list.
     let selected_keys: Vec<_> = selected_tier2
@@ -481,9 +476,44 @@ fn attach_lsm(
     Ok(())
 }
 
+/// Selection is independent of attachment outcomes and preserves legacy defaults.
+fn selected_tier2(args: &Cli) -> impl Iterator<Item = &'static Tier2> + '_ {
+    TIER2.iter()
+        .filter(|syscall| args.enable_fs_context || !matches!(syscall.nr,
+            NR_STATX | NR_NEWFSTATAT | NR_ACCESS | NR_FACCESSAT | NR_FACCESSAT2 | NR_READLINK | NR_READLINKAT | NR_CHROOT))
+        .filter(|syscall| syscall.dedup != Dedup::OptIn || args.enable_rich_sendfile)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn filesystem_selection_preserves_legacy_defaults_and_is_explicit() {
+        use clap::Parser;
+        let fs_names = ["chroot", "statx", "newfstatat", "access", "faccessat",
+            "faccessat2", "readlink", "readlinkat"];
+        let mut baseline = None;
+        for extra in [None, Some("--disable-fs-context"), Some("--enable-fs-context")] {
+            let mut argv = vec!["bloodhound", "--uid", "1000"];
+            argv.extend(extra);
+            let args = Cli::try_parse_from(argv).unwrap();
+            let names: Vec<_> = selected_tier2(&args).map(|s| s.name).collect();
+            let enabled = extra == Some("--enable-fs-context");
+            for name in fs_names {
+                assert_eq!(names.contains(&name), enabled, "{name}");
+            }
+            assert!(names.contains(&"openat") && names.contains(&"fchownat"));
+            assert!(!names.contains(&"sendfile") && !names.contains(&"splice"));
+            let legacy: Vec<_> = names.into_iter().filter(|n| !fs_names.contains(n)).collect();
+            if let Some(baseline) = &baseline { assert_eq!(&legacy, baseline); }
+            else { baseline = Some(legacy); }
+            let mut report = AttachReport::default();
+            report.record_fs_context(args.enable_fs_context, Some("unique"));
+            assert_eq!(report.keys.get("context.fs_anchor"), enabled.then_some(&true));
+            assert_eq!(report.fs_mount_id_kind, enabled.then_some("unique"));
+        }
+    }
 
     #[test]
     fn unselected_keys_stay_absent() {

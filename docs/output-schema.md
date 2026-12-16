@@ -135,10 +135,11 @@ no `ns`). `args` carries:
     in an emitted ready record (failure aborts startup).
   - Optional keys:
     - `exec.execveat`: `true` iff both enter and exit halves attached.
-    - `context.fs_anchor`: selected by default; true only with resolved cwd/root/fd
-      prerequisites, consistency checks and verified unique/legacy statx mount-ID
-      support. Failed prerequisites produce false; `--disable-fs-context` leaves
-      the key absent. True also declares `args.fs_anchor.mount_id_kind` as
+    - `context.fs_anchor`: selected only with `--enable-fs-context`; true only with
+      resolved cwd/root/fd prerequisites, consistency checks and verified
+      unique/legacy statx mount-ID support. Failed prerequisites produce false;
+      the default and `--disable-fs-context` leave the key absent. True also
+      declares `args.fs_anchor.mount_id_kind` as
       `unique` or `legacy`. This is independent of per-syscall attach availability.
     - `tier2.<name>`: 50 compiled Tier 2 names (`openat`, `read`, `write`, `connect`,
       `bind`, `listen`, `socket`, `clone`, `clone3`, `chdir`, `fchdir`, `unlink`,
@@ -147,8 +148,9 @@ no `ns`). `args` carries:
       `fchownat`, `truncate`, `ftruncate`, `mount`, `umount2`, `sendto`, `recvfrom`,
       `dup`, `dup2`, `dup3`, `pread64`, `pwrite64`, `readv`, `writev`, `mmap`,
       `chroot`, `statx`, `newfstatat`, `access`, `faccessat`, `faccessat2`, `readlink`,
-      `readlinkat`) plus `tier2.fcntl`. The last eight are unselected with
-      `--disable-fs-context`. `true` iff both enter and exit halves attached; except
+      `readlinkat`) plus `tier2.fcntl`. The eight collectors from `chroot` through
+      `readlinkat` are selected only with `--enable-fs-context`. `true` iff both
+      enter and exit halves attached; except
       for `chroot`, this equals `TIER2_BITMAP` registration. `chroot` preserves its
       existing raw record alongside the new context record. `fcntl` also remains
       deliberately unregistered, so non-DUPFD commands retain raw coverage.
@@ -627,7 +629,10 @@ With context selected, fields are placed as follows:
   supplied descriptor. Symlink contents and mount-source strings do not become
   resolved path operands.
 - Chdir/fchdir: `args.fs_at_exit.{cwd,root}` plus `exit_timestamp_ns`, including
-  failed calls. Fchdir retains signed `args.fd`. Chroot has entry facts only.
+  failed calls. With context enabled, fchdir retains signed `args.fd` (for
+  example `-1`); legacy mode retains the unsigned u32 representation
+  (`4294967295` for the same failed descriptor). Consumers supporting both
+  modes must accept both representations. Chroot has entry facts only.
 - Statx/newfstatat/access/faccessat/faccessat2/readlink/readlinkat: entry base/root,
   exit `target`, `target_source`, `exit_timestamp_ns`; access modes are distinct
   from resolution flags. Native faccessat has no flags argument; non-at calls
@@ -650,7 +655,11 @@ memory is never promoted to success. Existing openat identity semantics do not
 gain mount identity or a lifetime guarantee. No late `/proc` repair or kernel path
 rendering is performed and `proc.cwd` stays retired.
 
-`--disable-fs-context` retains old collectors/facts and unmarked binary framing.
+Filesystem context is **opt-in** with `--enable-fs-context`. Without it, old
+collectors/facts and unmarked binary framing remain the default. The retained
+`--disable-fs-context` explicitly requests that same legacy mode; passing both
+flags is an error. Enablement in story images remains pending production-shaped
+paired loss measurements (M2) and enabled story E2E qualification (M3).
 The private binary trailer has an explicit marker/version and is validated
 before legacy path decoding; it is not the consumer-facing contract.
 See [guest evidence and measured losses](devnotes/filesystem-context-feasibility.md)

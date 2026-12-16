@@ -67,8 +67,7 @@ for repetition in range(1, 4):
         capture = output / (label + ".ndjson")
         with capture.open("w") as stdout, (output / (label + ".stderr")).open("w") as stderr:
             args = ["/opt/bloodhound/bloodhound", "--uid", "1000"]
-            if not enabled:
-                args.append("--disable-fs-context")
+            args.append("--enable-fs-context" if enabled else "--disable-fs-context")
             daemon = subprocess.Popen(args, stdout=stdout, stderr=stderr)
             try:
                 deadline = time.monotonic() + 45
@@ -77,7 +76,18 @@ for repetition in range(1, 4):
                     with capture.open() as observed:
                         first_line = observed.readline()
                     if first_line.endswith("\n"):
-                        assert json.loads(first_line)["event"]["name"] == "bloodhound_ready"
+                        ready = json.loads(first_line)
+                        assert ready["event"]["name"] == "bloodhound_ready"
+                        attached = ready["args"]["attached"]
+                        assert ("context.fs_anchor" in attached) == enabled
+                        if enabled:
+                            assert attached["context.fs_anchor"] is True
+                            assert ready["args"]["fs_anchor"]["mount_id_kind"] in {"unique", "legacy"}
+                        for name in ["chroot", "statx", "newfstatat", "access", "faccessat",
+                                     "faccessat2", "readlink", "readlinkat"]:
+                            assert ("tier2." + name in attached) == enabled
+                            if enabled:
+                                assert attached["tier2." + name] is True
                         break
                     assert time.monotonic() < deadline, "readiness timeout"
                     time.sleep(0.05)

@@ -94,7 +94,7 @@ def one(events, syscall, path=None, **args):
 
 
 def test_filesystem_production_matrix(foreground_bloodhound, ssh_cmd, wait_until):
-    with foreground_bloodhound() as trace:
+    with foreground_bloodhound("--enable-fs-context") as trace:
         metadata = ready(trace, wait_until)["args"]
         assert metadata["attached"]["context.fs_anchor"] is True
         kind = metadata["fs_anchor"]["mount_id_kind"]
@@ -198,7 +198,7 @@ def test_filesystem_production_matrix(foreground_bloodhound, ssh_cmd, wait_until
 def test_short_lived_exec_and_shared_fs_race(foreground_bloodhound, ssh_cmd, wait_until):
     # Keep all 1,000 observations: the default 4 MiB buffer genuinely overflows
     # on this burst. T13 measures default-buffer losses separately, not here.
-    with foreground_bloodhound("--ring-buffer-size", "67108864") as trace:
+    with foreground_bloodhound("--enable-fs-context", "--ring-buffer-size", "67108864") as trace:
         kind = ready(trace, wait_until)["args"]["fs_anchor"]["mount_id_kind"]
         short = run_fixture(ssh_cmd, kind, "short")[-1]
         children = set(short["children"])
@@ -238,7 +238,7 @@ def test_short_lived_exec_and_shared_fs_race(foreground_bloodhound, ssh_cmd, wai
 
 
 def test_buffer_mutation_and_dirfd_close_reuse(foreground_bloodhound, ssh_cmd, wait_until):
-    with foreground_bloodhound("--ring-buffer-size", "67108864") as trace:
+    with foreground_bloodhound("--enable-fs-context", "--ring-buffer-size", "67108864") as trace:
         kind = ready(trace, wait_until)["args"]["fs_anchor"]["mount_id_kind"]
         buffers = run_fixture(ssh_cmd, kind, "buffers")[-1]
         descriptors = run_fixture(ssh_cmd, kind, "fd_race")[-1]
@@ -271,10 +271,14 @@ def test_buffer_mutation_and_dirfd_close_reuse(foreground_bloodhound, ssh_cmd, w
         assert event["args"]["target_source"] == ("none" if event["return_code"] < 0 else "syscall_result_buffer")
 
 
-def test_disabled_fs_context_keeps_legacy_events(foreground_bloodhound, ssh_cmd, wait_until):
-    with foreground_bloodhound("--disable-fs-context") as trace:
+@pytest.mark.parametrize("selection", [(), ("--disable-fs-context",)])
+def test_disabled_fs_context_keeps_legacy_events(foreground_bloodhound, ssh_cmd, wait_until, selection):
+    with foreground_bloodhound(*selection) as trace:
         metadata = ready(trace, wait_until)["args"]
         assert "context.fs_anchor" not in metadata["attached"]
+        for syscall in ["chroot", "statx", "newfstatat", "access", "faccessat",
+                        "faccessat2", "readlink", "readlinkat"]:
+            assert "tier2." + syscall not in metadata["attached"]
         assert "fs_anchor" not in metadata
         result = ssh_cmd("echo 1000 > /proc/self/loginuid; exec /bin/cat /etc/hostname", user="root")
         assert result.returncode == 0, result.stderr
@@ -286,7 +290,7 @@ def test_disabled_fs_context_keeps_legacy_events(foreground_bloodhound, ssh_cmd,
 def test_missing_btf_prerequisite_reports_false(request, foreground_bloodhound, ssh_cmd, wait_until):
     if not request.config.getoption("--fs-context-fault-build"):
         pytest.skip("requires explicitly built test-fs-context-faults guest binary")
-    with foreground_bloodhound(environment={"BLOODHOUND_TEST_FS_BTF_MISSING": "1"}) as trace:
+    with foreground_bloodhound("--enable-fs-context", environment={"BLOODHOUND_TEST_FS_BTF_MISSING": "1"}) as trace:
         metadata = ready(trace, wait_until)["args"]
         assert metadata["attached"]["context.fs_anchor"] is False
         assert "fs_anchor" not in metadata

@@ -335,6 +335,25 @@ mod tests {
     }
 
     #[test]
+    fn fchownat_retains_fifth_argument_resolution_flags() {
+        for (flags, names) in [
+            (0x100, json!(["AT_SYMLINK_NOFOLLOW"])),
+            (0x1000, json!(["AT_EMPTY_PATH"])),
+        ] {
+            let mut args = None;
+            attach(&mut args, &Record {
+                kind: E::Fchownat as u8,
+                args: [(-100i64) as u64, 0, 1000, u32::MAX as u64, flags, 0],
+                ..Record::default()
+            });
+            let args = args.unwrap();
+            assert_eq!(args["flags_raw"], flags);
+            assert_eq!(args["flags"], names);
+            assert_eq!(args["dirfd"], -100);
+        }
+    }
+
+    #[test]
     fn native_faccessat_has_no_flags_argument_and_faccessat2_keeps_eaccess() {
         for (kind, expected) in [
             (E::Faccessat, json!([])),

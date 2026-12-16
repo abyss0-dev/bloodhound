@@ -79,8 +79,8 @@ pub fn argc(kind: u8) -> usize {
                 3
             }
         }
-        Some(Execveat | Renameat2 | Linkat | Mount | Statx) => 5,
-        Some(Newfstatat | Faccessat2 | Readlinkat | Fchownat) => 4,
+        Some(Execveat | Renameat2 | Linkat | Mount | Statx | Fchownat) => 5,
+        Some(Newfstatat | Faccessat2 | Readlinkat) => 4,
         Some(Unlinkat | Mkdirat | Symlinkat | Chown | Fchmodat | Faccessat | Readlink) => 3,
         Some(Rename | Symlink | Link | Mkdir | Chmod | Truncate | Umount2 | Access) => 2,
         Some(Chdir | Fchdir | Unlink | Rmdir | Chroot) => 1,
@@ -91,6 +91,30 @@ pub fn argc(kind: u8) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn every_covered_kind_matches_native_x86_64_syscall_arity() {
+        use EventKind::*;
+        // Independent table of Linux SYSCALL_DEFINEn signatures. In particular,
+        // fchownat's resolution flags are the fifth argument, after uid and gid.
+        let signatures = [
+            (Execve, 3), (Execveat, 5), (Openat, 4), (Chdir, 1), (Fchdir, 1),
+            (Unlink, 1), (Unlinkat, 3), (Rename, 2), (Renameat2, 5), (Mkdir, 2),
+            (Mkdirat, 3), (Rmdir, 1), (Symlink, 2), (Symlinkat, 3), (Link, 2),
+            (Linkat, 5), (Chmod, 2), (Fchmodat, 3), (Chown, 3), (Chroot, 1),
+            (Fchownat, 5), (Truncate, 2), (Mount, 5), (Umount2, 2), (Statx, 5),
+            (Newfstatat, 4), (Access, 2), (Faccessat, 3), (Faccessat2, 4),
+            (Readlink, 3), (Readlinkat, 4),
+        ];
+        for (kind, expected) in signatures {
+            assert!(covered(kind as u8), "{kind:?}");
+            assert_eq!(argc(kind as u8), expected, "{kind:?}");
+        }
+        for kind in 0..=u8::MAX {
+            assert_eq!(covered(kind), signatures.iter().any(|(k, _)| *k as u8 == kind),
+                "arity table must cover exactly the selected kinds: {kind}");
+        }
+    }
+
     #[test]
     fn trailer_has_no_implicit_padding_and_covers_native_stat_family() {
         assert_eq!(SIZE, 208);

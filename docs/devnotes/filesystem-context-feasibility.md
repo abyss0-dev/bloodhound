@@ -7,6 +7,42 @@ internal capture work follows abyss0
 separate from the earlier narrow probe. In particular, `context.fs_anchor` is
 not advertised merely because some BTF members resolve.
 
+## Explicit selection and pending activation checks
+
+Filesystem context is now opt-in with `--enable-fs-context`. The default, and
+explicit `--disable-fs-context`, retain legacy facts, framing and collector
+selection. Both flags together are rejected. Enabled readiness still requires
+verified prerequisites; selection alone does not claim support. This separates
+merging the producer from paying its acquisition cost in story images.
+
+The historical captures and measurements below retain their exact original
+binaries and invocation provenance. They predate the fchownat fifth-argument
+fix and opt-in selection; they do not verify those changes on a guest. Focused
+unit tests pin every covered native syscall's arity, fchownat resolution flags,
+and default/disabled/enabled selection. The guest suite now explicitly enables
+context and checks both legacy selection modes, but must be rerun on the fixed
+binary before claiming fresh guest evidence.
+
+To repeat the historical T13 experiment, copy
+`e2e/fixtures/fs-context/measure.py` into a disposable QEMU guest with the binary
+installed at `/opt/bloodhound/bloodhound`, then run as root in that directory:
+
+```sh
+python3 measure.py /root/bh-fs-measure
+```
+
+The output directory must not exist. The script now passes
+`--enable-fs-context` for enabled trials and `--disable-fs-context` for baselines;
+it still measures the historical two-vCPU guest-cold full-root overload, not M2.
+
+Activation remains pending **M2**, a paired warm workload ladder on a 1-vCPU,
+1024 MiB guest as uid/euid 1000 with the default ring, and **M3**, the enabled
+Process/Filesystem/P1/F1 story E2E runs with Sanjaya as sink. M2 must show no new
+loss at rungs where the disabled baseline has no loss; M3 must pass and retain
+final `drop_count_total` diagnostics. The old `find /` experiment drops in both
+arms and cannot establish that non-regression condition. No latency budget or
+ring-size mitigation is introduced by this selection change.
+
 ## Production integration and real guest evidence
 
 Production integration is pinned at `f8c1fc2771d137597611df7fd36c5fade29a0088`.
