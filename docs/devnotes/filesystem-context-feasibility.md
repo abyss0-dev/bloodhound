@@ -159,10 +159,77 @@ All six find processes and daemons returned zero.
 | enabled 3 | 5.242 | 10.822 | 180,848 | 127,979,647 | 156,323 |
 
 Median find wall time was 4.444 s disabled versus 5.138 s enabled (about +15.6%).
-Different loss rates mean surviving byte/record totals cannot establish full
-workload volume or a loss-free cost ratio. Every trial had ring loss, including
-the baseline; final heartbeats explicitly marked the run prefix incomplete.
-No separate collection failure counter increments were observed.
+Different loss rates mean surviving byte/record totals cannot establish a
+loss-free byte cost ratio. Every trial had ring loss, including the baseline;
+final heartbeats explicitly marked the run prefix incomplete. No separate
+collection failure counter increments were observed.
+
+The offline M1 replay adds the following volume comparison. The stream-volume
+proxy is admitted NDJSON records plus final ring drops; loss percentages use
+that denominator. `measure.py cold-summary` derives every value from the
+committed aggregate, without reading a guest or starting a tracer.
+
+| Trial (execution order) | Admitted + drops | Loss proxy % | Find CPU s | NDJSON B/record |
+| --- | ---: | ---: | ---: | ---: |
+| disabled 1 | 337,166 | 32.6 | 0.969 | 659.5 |
+| enabled 1 | 337,170 | 30.1 | 1.691 | 715.9 |
+| enabled 2 | 337,170 | 44.6 | 1.503 | 708.6 |
+| disabled 2 | 337,168 | 40.6 | 1.285 | 660.0 |
+| disabled 3 | 337,169 | 43.7 | 1.557 | 660.0 |
+| enabled 3 | 337,171 | 46.4 | 1.671 | 707.7 |
+
+Enabled-minus-disabled paired loss differences, computed before rounding, are
+**−2.4775, +4.0538 and +2.6468 percentage points** (−2.5, +4.1, +2.6 at one
+decimal). The loss medians are 40.6% disabled and 44.6% enabled. Execution-order
+drift is comparable to the configuration difference. The near-constant volume
+proxy is consistent with changing record classes and sizes rather than adding a
+large new record stream, but **does not prove exact BPF production counts**:
+NDJSON includes readiness, heartbeats and userspace-derived lifecycle records,
+whereas drops count failed BPF ring outputs. The historical aggregates do not
+retain all heartbeat emitted deltas. Neither the proxy nor a saturated `find /`
+run establishes the first zero-to-nonzero-drop rung at learner-plausible rates.
+
+### Static ring-byte account (M1, not a live byte measurement)
+
+At Bloodhound `b6b3680b7473290eccf3670f6ce41ecaf6c0a9dd`, the shared native
+x86_64 layouts are `EventHeader = 96`, `RawSyscallPayload = 64`,
+`PathPayload = TwoPathPayload = ExecvePayload = 8`, and `OpenatPayload = 40`
+bytes. The filesystem trailer
+is **208 bytes**: four 32-byte anchors, six u64 arguments, two u64 timestamps,
+and 16 bytes of metadata/padding. Focused layout assertions in
+`bloodhound-common/src/fs_wire.rs` fix the sizes used in this account.
+
+| Record class | Disabled BPF output bytes | Enabled BPF output bytes |
+| --- | ---: | ---: |
+| Uncovered raw syscall | 160 | 160 |
+| Covered `PathPayload` (e.g. chdir) | 104 + P | 312 + P |
+| Openat | 136 + P | 344 + P |
+| Covered existing two paths | 104 + P1 + P2 | 312 + P1 + P2 |
+| Exec | 104 + filename bytes + argv bytes | 312 + filename bytes + argv bytes |
+| Newly collected stat/access/readlink | 160 (raw) | 312 + P (path-bearing Tier 2) |
+
+`P` denotes the actual captured byte length, not a maximum pathname allocation.
+The kernel BPF ring additionally reserves an 8-byte record header and rounds
+the whole reservation to 8-byte alignment: `align8(output_bytes + 8)`. Thus a
+raw record occupies 168 ring bytes; a covered path record occupies
+`align8(320 + P)` enabled versus `align8(112 + P)` for an existing disabled
+`PathPayload` collector. Openat reserves `align8(352 + P)` enabled versus
+`align8(144 + P)` disabled. The new stat-family record replaces a 168-byte raw reservation with
+`align8(320 + P)` (not merely a 208-byte increment). Uncovered records are
+unchanged. These formulas describe per-record capacity, not measured ring
+traffic, CPU acquisition cost, consumer throughput or NDJSON byte overhead.
+The marked trailer is appended in `bloodhound-ebpf/src/fs_capture.rs`; raw and
+path payload framing is in `layer3_raw.rs` and `layer3_rich.rs`.
+
+### Prepared warm workload ladder (M2, not executed)
+
+The extended [measurement harness](../../e2e/fixtures/fs-context/README.md#warm-workload-ladder-m2)
+prepares production-shaped one-vCPU/1024-MiB, non-root, default-ring comparisons
+with explicit disabled/enabled readiness and a third binary at Story's current
+Bloodhound pin. It uses a **file sink**, not Sanjaya, so even a successful M2
+would establish only relative loss behavior. The real story pipeline E2E (M3)
+and remaining producer fixes/acceptance are still required before activation.
+No ladder measurements or new zero-loss claims are recorded here.
 
 Retained enabled records had complete cwd/root snapshots. Each enabled run had
 one unavailable captured pathname and unknown base, explicitly preserved. Two

@@ -94,6 +94,170 @@ budget is established. `production-bytecode.json` records selected live program
 sizes, not per-event CPU cost or exact stack depths. These aggregates do not
 export the raw find paths.
 
+## Offline cost replay (M1)
+
+```sh
+python3 e2e/fixtures/fs-context/measure.py cold-summary \
+  e2e/fixtures/fs-context/find-guest-cold.results.json
+python3 -m unittest discover -s e2e/fixtures/fs-context -p test_measure.py -v
+```
+
+The replay computes the volume/loss proxy, command/tracer CPU, bytes per record
+and enabled-minus-disabled paired differences from the committed aggregate.
+Percentages are calculated before rounding. `records + drops` is **not an exact
+BPF attempt count**: stream records also include userspace-generated events.
+The [devnote](../../../docs/devnotes/filesystem-context-feasibility.md) explains
+that limitation and gives the static binary/ring size account.
+
+The historical cold experiment remains available as
+`measure.py cold OUTPUT --binary BINARY --disposable-guest`. It intentionally
+uses auid 1000 / euid 0, drops **guest** caches and runs `find /`; do not use it
+as the production-shaped M2 experiment. The former implicit positional command
+is replaced by an explicit opt-in subcommand to avoid accidental measurements.
+
+## Warm workload ladder (M2)
+
+**Prepared only; no M2 guest run has been performed.** Run only after the
+producer fixes and binary qualification, in one disposable QEMU guest, serially.
+This is a relative file-sink comparison, not a Sanjaya pipeline qualification or
+permission to activate the context. M3 still needs the real story images/E2E.
+
+### Inputs and guest preparation
+
+1. Use the previously verified Ubuntu image with SHA-256
+   `ce8aacfc51dca2628edf87901336f21d0443bb9961d8523e727f33d76c2c77e2`.
+   Verify its digest on the host before booting a disposable overlay. Retain
+   that verification and the full QEMU launch command with the results.
+2. Boot with **`-smp 1 -m 1024`** and no CPU hotplug/ballooning changes. Use the
+   supported kernel/BTF from that image. Prepare a user with UID/GID **1000**
+   and a writable home. Run the harness as guest root with an audit login UID
+   other than 1000, so its own fixture setup and output writes are not traced.
+   Each workload child sets auid 1000 and drops all groups and Unix IDs to
+   UID/GID 1000 before exec. The tracer remains privileged.
+3. Build and transfer **two different production binaries**, without test
+   features or fault-injection settings. Copy `measure.py` into the guest.
+   The candidate uses producer-fix base
+   **`6e30258b6d2978270d0ebe55be850cf071e458fa`** or a qualified descendant;
+   the pinned baseline is
+   **`9adb59ef57b1e95cf391c949075b0efee73d588c`**, the `BLOODHOUND_COMMIT`
+   in [Story mise.toml at the supplied abyss0 revision](https://github.com/abyss0-dev/abyss0/blob/bbe462eef1e3caa87e8fcac7992101dd088b810d/pocs/story/mise.toml#L8-L9).
+   Do not substitute a new release, rebuild the same candidate as the pinned
+   arm, or infer the binary from its filename.
+4. Copy `ladder-manifest.example.json` and replace both binary SHA-256
+   placeholders with verified values. Update the candidate source commit only
+   if measuring a qualified descendant of the specified producer-fix base. Confirm the
+   host-attested image digest and QEMU resource arguments. The harness checks
+   binary bytes, full source-SHA syntax, pin identity, guest CPU/RAM, root and
+   QEMU DMI before starting. Source/image provenance is **host-attested**, not
+   magically verified from inside the guest. The emitted manifest records the
+   actual kernel, BTF and harness hashes, binary inputs and guest resources.
+5. Ensure no other tracer, learner workload or background benchmark is running.
+   Start from a clean disposable guest: an existing output directory or
+   `/home/<uid-1000-user>/fs-cost-ladder` fixture causes refusal, not deletion.
+
+Offline plan inspection (safe on a host):
+
+```sh
+python3 e2e/fixtures/fs-context/measure.py plan
+```
+
+Actual invocation **inside the disposable guest only**, when authorized:
+
+```sh
+python3 measure.py ladder /root/fs-cost-results \
+  --manifest /root/ladder-manifest.json --disposable-guest
+```
+
+The harness does not launch QEMU, change host settings, resize the ring, fetch
+binaries/images or clean up other processes. On failure it kills its own child
+process groups and preserves diagnostics/partial results. Dispose of the guest
+after collecting evidence rather than reusing its caches or deleting home data.
+
+### Work and arm controls
+
+Each rung creates exactly **1,000, 4,000, 16,000 or 64,000 regular files**, eight
+bytes each, in subdirectories of 100 files. Directory entries are additional;
+`rung` always names the regular-file count. The fixed synthetic tree is owned by
+the principal and lives below its home. Commands are `find DIR`, `ls -lR DIR`
+and `for i in $(seq N); do (cd /tmp && /bin/true); done` for `N = rung / 16`.
+All stdout goes to `/dev/null`; locale is C. Before **every** measured trial,
+the same command gets an untraced warmup, including for the pinned arm. No
+cache flushing occurs in the ladder.
+
+Each trial starts a fresh daemon, writes NDJSON to a file, waits for readiness,
+runs one workload and gracefully terminates the daemon to collect the final
+heartbeat. All arms explicitly pass `--uid 1000 --ring-buffer-size 4194304`.
+The candidate-disabled arm adds **`--disable-fs-context`**; the candidate-enabled
+arm adds **`--enable-fs-context`**. The fixed producer defaults to legacy mode;
+relying on that default for the enabled arm would silently invalidate the
+comparison. **Readiness enforces the arm**: enabled requires `context.fs_anchor`
+and all eight new collector keys (chroot plus seven stat-family collectors) true,
+with an explicit unique/legacy mount domain. Disabled requires the context key,
+mount domain and all eight collector keys **absent**, matching fixed producer
+selection semantics. Pinned uses the separate pinned binary, receives **neither
+filesystem-context flag** (its CLI predates them), and requires those keys/domain
+absent too. Every arm verifies principal and ring
+size from readiness. A failed readiness or nonzero command/daemon exit aborts
+the experiment; it is never converted into a zero-drop result.
+
+There are exactly three trials per candidate arm per command/rung: **AB, BA,
+AB** (`disabled, enabled, enabled, disabled, disabled, enabled`). These are six
+positions of the repeating ABBA order; complete ABBA blocks cannot provide
+exactly three trials per arm. This preserves the balanced three-pair design
+instead of silently claiming six trials per arm or an impossible full ABBA.
+
+After the candidate ladder, the pinned binary runs three times at the earliest
+observed candidate knee for each command. If neither candidate arm drops, it
+runs at the maximum rung as a **reference**, not as an invented knee. The pin
+check reports whether its all-repetitions-zero-loss classification matches the
+disabled candidate there. This limited check cannot prove identical throughput
+or locate the pinned binary's own knee.
+
+### Results and decision boundary
+
+`manifest.json` pins inputs. `results.json` is atomically updated after every
+successful trial; raw captures, daemon stderr and command stderr remain beside
+it, including on failure. Trials record exact argv, repetition/order, elapsed
+wall time, command and tracer user/system CPU, return codes, readiness,
+collection diagnostics, final drop total, stream count, capture hash/bytes and
+**the sum of every heartbeat's `events_emitted_delta`**. The latter plus final
+drops is `produced_total`, a **stream-volume proxy**, not an exact BPF-attempt
+counter. It includes userspace-derived records and preceding heartbeats; the
+final heartbeat samples its counter before its own emission. Variation in
+heartbeat counts may therefore affect exact stability. The summary reports
+produced ranges/stability without hiding variation or assuming a tolerance.
+
+`summary.json` is derived, not handwritten. It reports each candidate knee
+(the lowest rung with any drop in any of its three repetitions), per-group drop
+counts/loss fractions, produced ranges, collection-failure presence, pinned
+reference coverage/classification and A2. Missing/duplicate candidate
+repetitions fail closed. A partial candidate-only summary explicitly reports
+`pinned_complete: false`. Recompute offline with:
+
+```sh
+python3 e2e/fixtures/fs-context/measure.py ladder-summary RESULTS/results.json
+```
+
+A2 is checked **at every rung**, not merely by comparing knees: if all disabled
+repetitions have zero drops, every enabled repetition must have zero drops.
+This also catches non-monotonic results that a knee-only check would miss.
+A lower enabled knee or any such rung is a regression. Retain its losses, keep
+context disabled in story images and ask the owner before mitigation. No
+latency/CPU budget is invented. Even with A2 true, incomplete pin checks,
+collection failures or unexplained produced-count variation require review;
+`activation_authorized` is always false. M3 and the remaining producer matrix
+are independent activation gates.
+
+Prior findings: the index and F-1–F-7 at abyss0
+`bbe462eef1e3caa87e8fcac7992101dd088b810d`,
+[findings.md:9–31](https://github.com/abyss0-dev/abyss0/blob/bbe462eef1e3caa87e8fcac7992101dd088b810d/docs/poc/findings.md#L9-L31),
+were searched for ring/cost/capture/VM concerns. No ring/overhead record matched.
+F-1 requires real pinned captures rather than synthetic proof of conformance;
+these offline harness tests are not measurement evidence. F-4 warns about
+privileged QEMU cleanup; this harness never launches or kills a guest. F-7's
+single-vCPU contention is consistent with preserving production-shaped CPU
+resources, but is provisioning evidence, not a tracer-cost measurement.
+
 ## Evidence boundary of the original native capture
 
 This capture does not cover the full mount/chroot/deleted-cwd matrix, 1,000 execs, production shared-fs races, absent-BTF startup injection, or three cold `find /` measurements. It establishes no production overhead/UX budget, universal kernel support, CI result or independent review. The expanded guest suite and aggregate measurements are separate evidence described above; this small native capture alone does not establish those gates.

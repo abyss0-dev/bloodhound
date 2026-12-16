@@ -118,6 +118,13 @@ mod tests {
     #[test]
     fn trailer_has_no_implicit_padding_and_covers_native_stat_family() {
         assert_eq!(SIZE, 208);
+        // Offline cost accounting for the native x86_64 capture classes.
+        assert_eq!(crate::EventHeader::SIZE, 96);
+        assert_eq!(crate::RawSyscallPayload::SIZE, 64);
+        assert_eq!(crate::PathPayload::SIZE, 8);
+        assert_eq!(crate::TwoPathPayload::SIZE, 8);
+        assert_eq!(crate::ExecvePayload::SIZE, 8);
+        assert_eq!(crate::OpenatPayload::SIZE, 40);
         for kind in [
             EventKind::Statx,
             EventKind::Newfstatat,
